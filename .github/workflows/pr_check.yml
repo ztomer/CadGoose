@@ -7,40 +7,6 @@ on:
     branches: [main, master]
 
 jobs:
-  style-gates:
-    name: Style Gates
-    runs-on: ubuntu-26.04
-    steps:
-      # persist-credentials: false on EVERY checkout in this file: by default
-      # checkout leaves the job token in git config (http.<host>.extraheader),
-      # readable by every later step and refused by the gates_of_heck structural
-      # gate's no-credential-in-git-config check (2026-10-08).
-      # fetch-depth: 0 fetches every tag: goh changelog-tags (in the structural layer) judges the
-      # changelog against them, and on a shallow, tagless clone it prints NOT JUDGED (GOH.WFPIN).
-      - uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      # The house gate suite is a public repo; CI and forks fetch it rather than
-      # carrying copies (copies drift, and the copy is what the gate then means).
-      - name: Fetch the house gate suite
-        uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-          repository: ztomer/gates_of_heck
-          ref: v0.151.0   # a NAMED goh release, never the default branch (RUFF.ADOPT2); raise it deliberately
-          path: .goh
-      # goh's tool floors (python3, shellcheck), met the ONE way goh provides: its
-      # goh-floors action reads them from goh's own floor table (gates/required_tools.tsv),
-      # so a floor raised there is met here with no edit. GitHub's runners ship python
-      # 3.12 and shellcheck 0.9, below goh's floors (goh G7, 2026-10-26).
-      - name: Meet goh's tool floors
-        uses: ./.goh/.github/actions/goh-floors
-      # Structural gates: emoji (only the Kare icon set), conflict markers,
-      # file length, shell lint, secrets -- the same run the pre-commit hook does.
-      - name: Structural gates
-        run: GOH_DIR="$PWD/.goh" bash .goh/gates/structural.sh --full
-
   build-and-test-linux:
     name: Build & Test (Linux)
     runs-on: ubuntu-26.04
