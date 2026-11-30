@@ -419,6 +419,30 @@ class ShipReleaseBehaviorTest(unittest.TestCase):
             self.assertIn("## Unreleased\n\n## v1.84 — ", changelog_text)
             self.assertEqual(push_log.read_text(encoding="utf-8").strip(), "v1.84")
 
+    def test_preflight_refuses_a_cut_the_live_run_cannot_finish(self) -> None:
+        """CGS.SHIPKITCIRED: goh's changelog reading uses goh's NATIVE binary
+        (tools/release-kit/changelog_scan.py), which a source checkout of goh lacks
+        until its install.sh builds it. Hosted CI checked goh out bare (run
+        46231009532, goh v0.151.0), so --check passed and the live run went red AFTER
+        the preflight: 'no native goh binary to read the release text with'. goh's
+        `ready` reads the release text with that binary now, so the kit's --check
+        must go through `ready` and refuse the state before goh ship tags or pushes."""
+        with tempfile.TemporaryDirectory() as td:
+            repo, _, gh_stub, _ = _init_fixture_repo(
+                Path(td), self.KEEP_A_CHANGELOG_UNRELEASED
+            )
+            env = _base_env(gh_stub, repo / "scripts" / "push_release.sh")
+            env["GOH_BIN"] = str(Path(td) / "no-such-goh")
+
+            chk = _run(
+                ["bash", "scripts/ship_release.sh", "--check", "1.84"],
+                cwd=repo,
+                env=env,
+                check=False,
+            )
+            self.assertNotEqual(chk.returncode, 0, chk.stdout + chk.stderr)
+            self.assertIn("no native goh binary", chk.stderr, chk.stdout + chk.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
