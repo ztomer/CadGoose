@@ -167,6 +167,48 @@ class ShipReleaseContractTest(unittest.TestCase):
             self.assertNotRegex(text, re.compile(r"gh\s+run\s+watch|--watch"))
 
 
+class ShipChangelogContractTest(unittest.TestCase):
+    """CLS.GATESRCSHIPSTANZA: the declared GOH_SHIP_CHANGELOG admits the kit's releases.
+
+    The house stanza prefers `cut` (goh's changelog_cut). CadGoose's kit releases a
+    DATED head block ("## November 14, 2026 -- ...", no `## Unreleased`), which goh's
+    `cut` reading refuses before the push, so the contract stays `kit`. This runs
+    goh's own reading under the declared contract against that shape, so a move to
+    `cut` is red until the kit stops releasing it."""
+
+    def test_the_declared_contract_admits_the_kits_dated_release(self) -> None:
+        import sys
+
+        lib = GOH_DIR / "lib"
+        if not (lib / "ship_changelog.py").is_file():
+            self.skipTest(f"goh is not at {GOH_DIR} (private; hosted CI has none)")
+        sys.path.insert(0, str(lib))
+        import ship_changelog  # goh's own reading, the one `goh ship` runs
+
+        declared = _parse_gatesrc(GATESRC).get("GOH_SHIP_CHANGELOG", "")
+        self.assertIn(declared, ship_changelog.CONTRACTS)
+        with tempfile.TemporaryDirectory() as td:
+            repo, _, _, _ = _init_fixture_repo(
+                Path(td), ShipReleaseBehaviorTest.DATED_UNRELEASED
+            )
+            asks = ship_changelog.reading(repo, declared, "1.84", "a release")
+            for whose, cmd in asks:
+                res = subprocess.run(
+                    cmd,
+                    shell=True,
+                    cwd=repo,
+                    text=True,
+                    capture_output=True,
+                    stdin=subprocess.DEVNULL,
+                    check=False,
+                )
+                self.assertEqual(
+                    res.returncode,
+                    0,
+                    f"{whose} refuses the dated release the kit makes: {res.stderr}",
+                )
+
+
 class ShipReleaseBehaviorTest(unittest.TestCase):
     """Behavioral preflight, version-order, and live-mode tests in temp repos."""
 

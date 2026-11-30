@@ -97,6 +97,9 @@ GOH_ROADMAP=ROADMAP.md
 # against stale v0.5.3-derived bumps until goh ship supports 2-part tags.
 GOH_SHIP_RELEASE='scripts/ship_release.sh {version}'
 GOH_SHIP_PREFLIGHT='scripts/ship_release.sh --check {version}'
+# kit, not the house stanza's cut (CLS.GATESRCSHIPSTANZA): the kit releases a dated head block
+# with no ## Unreleased, which goh's cut reading refuses before the push
+# (tests/tools/test_ship_release.py ShipChangelogContractTest).
 GOH_SHIP_CHANGELOG='kit'
 GOH_SHIP_RELEASE_PUSHES=1
 
