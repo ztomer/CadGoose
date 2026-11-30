@@ -15,7 +15,7 @@ FAILURES=0
 
 cat > "$DIR/docker" <<EOF
 #!/usr/bin/env bash
-echo "docker \$1" >> "$DIR/calls"
+echo "docker \$*" >> "$DIR/calls"
 case "\$1" in
     info) [ -f "$DIR/up" ] ;;
     ps) exit 0 ;;
@@ -34,6 +34,7 @@ drive() {   # up (0/1), colima path; prints rc
     : > "$DIR/calls"
     rm -f "$DIR/up"; [ "$1" = 1 ] && : > "$DIR/up"
     CG_HOST_OS=Darwin DOCKER="$DIR/docker" COLIMA="$2" GOH_CONTAINER_STATE="$DIR/state" \
+        CG_LINUX_CCACHE="$DIR/ccache" \
         bash "$SCRIPT" > "$DIR/out" 2>&1 < /dev/null || rc=$?
     echo "$rc"
 }
@@ -46,11 +47,19 @@ ok=0; { grep -q '^colima start$' "$DIR/calls" && grep -q '^colima stop$' "$DIR/c
 check "a down docker is started, the suite runs, and it is stopped after" "$ok"
 
 rc="$(drive 1 "$DIR/colima")"
-ok=0; { ! grep -q '^colima' "$DIR/calls" && grep -q '^docker run$' "$DIR/calls" && [ "$rc" = 0 ]; } || ok=1
+ok=0; { ! grep -q '^colima' "$DIR/calls" && grep -q '^docker run ' "$DIR/calls" && [ "$rc" = 0 ]; } || ok=1
 check "an up docker is used and nothing is started or stopped" "$ok"
 
 rc="$(drive 0 "$DIR/no-such-colima")"
-ok=0; { [ "$rc" != 0 ] && ! grep -q '^docker run$' "$DIR/calls"; } || ok=1
+ok=0; { [ "$rc" != 0 ] && ! grep -q '^docker run ' "$DIR/calls"; } || ok=1
 check "no runtime to start is red, never a skip" "$ok"
+
+# The container compiles the Linux suite from nothing at every run (26 s of a 57 s step at
+# load 65, CIP.CADGOOSE): its ccache lives on the host, one directory across runs.
+rc="$(drive 1 "$DIR/colima")"
+ok=0; { grep -q "^docker run .*--volume $DIR/ccache:/ccache .*--env CCACHE_DIR=/ccache" "$DIR/calls" \
+        && [ -d "$DIR/ccache" ] && grep -qx 'ccache' "$REPO/scripts/linux_apt_packages.txt" \
+        && [ "$rc" = 0 ]; } || ok=1
+check "the container's compiler cache persists on the host and ccache is installed" "$ok"
 
 [ "$FAILURES" = 0 ]

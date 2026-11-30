@@ -44,7 +44,12 @@ case "${CG_HOST_OS:-$(uname -s)}" in
         fi
         IMAGE="cadgoose-linux-ci"
         "$DOCKER" build --quiet --tag "$IMAGE" --file "$ROOT/Dockerfile" "$ROOT/scripts" > /dev/null < /dev/null
+        # The container's ccache, kept on the host across runs: the suite compiled from
+        # nothing every time (26 s of the step at load 65, CIP.CADGOOSE).
+        CCACHE_HOST="${CG_LINUX_CCACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/cadgoose/linux-ccache}"
+        mkdir -p "$CCACHE_HOST"
         "$DOCKER" run --rm --volume "$ROOT:/work:ro" --env CG_LINUX_BUILD_DIR=/tmp/build \
+            --volume "$CCACHE_HOST:/ccache" --env CCACHE_DIR=/ccache \
             "$IMAGE" bash /work/scripts/run_tests_linux.sh < /dev/null
         ;;
     *)

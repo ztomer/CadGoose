@@ -49,6 +49,13 @@ FAKE
     printf '#!/bin/sh\nexit 0\n' > "$dir/bin/cmake"
     printf '#!/bin/sh\nexit "${FAKE_MAKE_RC:-0}"\n' > "$dir/bin/make"
     printf '#!/bin/sh\nexit 0\n' > "$dir/bin/pkill"
+    # The script's settles (1 + 2 + 3 s) and its 1 s socket poll are real time on the desktop
+    # and nothing on fakes: at a fifth they cost each case ~1 s, not ~6 (CIP.CADGOOSE: the step
+    # took 16.5 s of 0.3 cpu-s). Logged, so a settle that stops coming through here is seen.
+    cat > "$dir/bin/sleep" <<'FAKE'
+echo "sleep $1" >> "$FAKE_LOG"
+exec /bin/sleep "$(awk -v s="$1" 'BEGIN { print s / 5 }')"
+FAKE
     cat > "$dir/root/build/CadGoose" <<'FAKE'
 #!/usr/bin/env bash
 # The app: names its command socket, or binds it and idles.
@@ -78,6 +85,7 @@ run_case() {
     [ "$rc" -eq "$expect" ] || problems+=("exit $rc, want $expect")
     grep -qx "restore FakeAppOne" "$dir/log" || problems+=("FakeAppOne never restored")
     grep -qx "restore FakeAppTwo" "$dir/log" || problems+=("FakeAppTwo never restored")
+    grep -qx "sleep 1" "$dir/log" || problems+=("the settles bypassed the fake sleep (real time)")
     if [ "${#problems[@]}" -eq 0 ]; then
         echo "✓ $name"
     else

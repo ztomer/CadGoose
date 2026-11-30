@@ -1,6 +1,7 @@
 # The apt packages every Linux CI job installs, one list for all of them: the
 # release job once lacked libgtest-dev that the PR job had, and its configure
 # went red the day the Linux suite (cmake/TestsLinux.cmake) needed GTest.
+ccache
 cmake
 g++
 libgtk-4-dev
