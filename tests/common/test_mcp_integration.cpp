@@ -73,9 +73,11 @@ protected:
         // so concurrent test binaries never collide (ROADMAP G0.3).
         g_config.ai.mcpPort = 0;
         MCP_StopHTTPServer();
-        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+        // No settle either side (CIP.CADGOOSE: 500 ms of each test's ~510): Stop joins the
+        // server thread, and Start returns only after bind, listen and the port read back, so
+        // a connect queues in the backlog at once. The port being known here is that contract.
         ASSERT_TRUE(MCP_StartHTTPServer());
-        std::this_thread::sleep_for(std::chrono::milliseconds(300)); // Let server bind
+        ASSERT_GT(Port(), 0) << "MCP_StartHTTPServer returned before the port was bound";
     }
 
     void TearDown() override {
