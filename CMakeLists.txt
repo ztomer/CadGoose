@@ -21,7 +21,12 @@ if(GIT_DESCRIBE_OUT)
 else()
     set(CADGOOSE_VERSION "0.0.0")
 endif()
-add_compile_definitions(CADGOOSE_VERSION="${CADGOOSE_VERSION}")
+# The one file that prints it holds the define (CIP.CADGOOSE): `git describe` is new at every
+# commit, and as a global define it changed all ~390 compile commands, so every commit missed
+# ccache for every TU (tests/profiling/test_build_cache_keys.sh). Source properties are this
+# directory's, so every target defined here or in an include()d cmake/ file compiles it so.
+set_property(SOURCE src/common/app_cli.cpp APPEND PROPERTY
+    COMPILE_DEFINITIONS "CADGOOSE_VERSION=\"${CADGOOSE_VERSION}\"")
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -73,6 +78,9 @@ if(CCACHE_PROGRAM)
     message(STATUS "ccache found: ${CCACHE_PROGRAM}")
     set(CMAKE_C_COMPILER_LAUNCHER "${CCACHE_PROGRAM}")
     set(CMAKE_CXX_COMPILER_LAUNCHER "${CCACHE_PROGRAM}")
+    # ObjC++ (the macOS platform layer, ~140 TUs) had none and recompiled every build.
+    set(CMAKE_OBJCXX_COMPILER_LAUNCHER "${CCACHE_PROGRAM}")
+    set(CMAKE_OBJC_COMPILER_LAUNCHER "${CCACHE_PROGRAM}")
 endif()
 
 if(APPLE)
