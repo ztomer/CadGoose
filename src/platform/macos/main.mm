@@ -17,6 +17,7 @@
 #include "mcp_server.h"
 #include "app_actions.h"
 #include "app_cli.h"
+#include "render_capture.h"
 #include "single_instance.h"
 #include "window.h"
 #include "audio.h"
@@ -161,6 +162,10 @@ int main(int argc, char** argv) {
     if (g_debugMode) OpenLogFile();
     char* runArgv[] = { argv[0], nullptr };
     int runArgc = 1;
+
+    // Offscreen capture (CGS.CAPTUREDECL): draws to a bitmap and exits before
+    // any instance guard, socket or window; nothing reaches the display.
+    if (RenderCapture_IsRequest(argc, argv)) return RenderCapture_Main(argc, argv);
 
     const int cliStatus = AppCli_HandleCommand(argc, argv, &runArgc);
     if (cliStatus >= 0) return cliStatus;

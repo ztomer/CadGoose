@@ -5,6 +5,8 @@
 
 #include "renderer_interface.h"
 
+#include <cmath>
+
 #ifdef __APPLE__
 #import <CoreGraphics/CoreGraphics.h>
 #import <CoreText/CoreText.h>

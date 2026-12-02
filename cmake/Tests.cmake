@@ -178,6 +178,8 @@ if(APPLE)
         tests/common/test_cg_renderer.mm
         tests/platform/macos/test_cg_primitives.mm
         tests/common/test_goose_render.mm
+        tests/platform/macos/test_render_capture.mm
+        src/platform/macos/render_capture.mm
         tests/common/test_config_gui_rendering.mm
         tests/platform/macos/test_window_lifecycle.mm
         tests/platform/macos/test_goose_rendering.mm

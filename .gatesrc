@@ -90,6 +90,12 @@ GOH_PY_LINT_CEILINGS=tools/py_lint_ceilings.json
 # Roadmap file the goh roadmap gate checks (GOH.ROADMAPREQ).
 GOH_ROADMAP=ROADMAP.md
 
+# The OFFSCREEN capture the pre-push gate runs and judges (goh GOH.CAPTUREDECLARED, CGS.CAPTUREDECL):
+# the app's own `--render` draws the goose (light and dark desktop) and the preferences window into
+# bitmaps, never onto the screen, as PNGs in $GOH_CAPTURE_OUT. The frames are content edge to edge,
+# so the default content box judges them.
+GOH_CAPTURE='bash scripts/capture_ui.sh'
+
 # Release kit wiring (CG1.SHIPKIT, goh SHIP.KIT). Note: GOH_SHIP_INSTALL is omitted because the
 # release DMG is built asynchronously by GitHub Actions; EST.CIWAIT forbids waiting on CI to bump
 # the Homebrew cask before installing. Also note: upstream goh ship currently matches 3-part tags
