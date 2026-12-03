@@ -58,8 +58,8 @@ echo "  Done."
 echo ""
 echo "[2/6] Building CadGoose (Release)..."
 cd "$BUILD_DIR"
-cmake .. -DCMAKE_BUILD_TYPE=Release > /dev/null 2>&1 || true
-if ! make -j"$(sysctl -n hw.logicalcpu)" CadGoose 2>&1 | tail -5; then
+cmake -G Ninja .. -DCMAKE_BUILD_TYPE=Release > /dev/null 2>&1 || true
+if ! cmake --build . --target CadGoose --parallel "$(sysctl -n hw.logicalcpu)" 2>&1 | tail -5; then
     echo "  FAIL: Build failed."
     exit 97
 fi

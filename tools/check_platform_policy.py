@@ -78,7 +78,16 @@ def main() -> int:
     # any dependency is fetched or any target defined.
     with tempfile.TemporaryDirectory(prefix="cadgoose-policy-") as build:
         res = subprocess.run(
-            ["cmake", "-S", str(ROOT), "-B", build, "-DCG_TARGET_ARCH=x86_64"],
+            [
+                "cmake",
+                "-S",
+                str(ROOT),
+                "-B",
+                build,
+                "-G",
+                "Ninja",
+                "-DCG_TARGET_ARCH=x86_64",
+            ],
             capture_output=True,
             text=True,
             stdin=subprocess.DEVNULL,

@@ -61,7 +61,7 @@ cd "$BUILD_DIR"
 # Profile the PRODUCTION config: CG_DISABLE_DEBUG_LOG=ON compiles out debug
 # logging. Without it, BELog/os_log string-formatting inflates any path that
 # triggers drawRect (e.g. window resizes) and misrepresents the real hotspots.
-cmake .. -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE="-O2" \
+cmake -G Ninja .. -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE="-O2" \
     -DCG_DISABLE_DEBUG_LOG=ON > /dev/null 2>&1 || true
 # Generator-agnostic build (this dir is Ninja, not Make — `make CadGoose` was a
 # silent no-op that left a stale binary in place).

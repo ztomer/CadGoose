@@ -124,11 +124,11 @@ IGNORE="(vendor|build|tests|googletest)${EXCL_REGEX:+|$EXCL_REGEX}"
 # them (house label contract: requires_display).
 CTEST_ARGS="-LE requires_display"
 
-# A stale cache from an older Ninja-based invocation would fail to configure; clear it rather
-# than guess.
+# A cache from another generator would fail to configure under Ninja (the only generator a
+# macOS host takes, CGS.MAKESTALE); clear it rather than guess.
 if [[ -f "$BUILD_DIR/CMakeCache.txt" ]] \
-   && grep -q 'CMAKE_GENERATOR:INTERNAL=Ninja' "$BUILD_DIR/CMakeCache.txt"; then
-    echo "==> Dropping stale Ninja cache in ${BUILD_DIR#$ROOT/}"
+   && ! grep -qx 'CMAKE_GENERATOR:INTERNAL=Ninja' "$BUILD_DIR/CMakeCache.txt"; then
+    echo "==> Dropping non-Ninja cache in ${BUILD_DIR#$ROOT/}"
     rm -rf "$BUILD_DIR"
 fi
 
@@ -146,7 +146,7 @@ fi
 # exact defect cost a full afternoon in a sibling repo, where a parity runner measured itself
 # because it ran the games' generators under its own interpreter.
 echo "==> cmake configure + build (CODE_COVERAGE=ON, ${BUILD_DIR#$ROOT/})"
-cmake -S "$ROOT" -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release -DCODE_COVERAGE=ON >/dev/null 2>&1 \
+cmake -S "$ROOT" -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCODE_COVERAGE=ON >/dev/null 2>&1 \
     || { echo "ERROR: cmake configure failed" >&2; exit 1; }
 cmake --build "$BUILD_DIR" --parallel "$(sysctl -n hw.logicalcpu)" >/dev/null 2>&1 \
     || { echo "ERROR: coverage build failed" >&2; exit 1; }

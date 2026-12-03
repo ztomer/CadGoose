@@ -38,7 +38,7 @@ mkdir -p "$work/config"
 
 if [[ ! -f "$build/CMakeCache.txt" ]]; then
     info "capture: configuring $build (Release)"
-    cmake -S "$root" -B "$build" -DCMAKE_BUILD_TYPE=Release </dev/null >"$work/configure.log" 2>&1 \
+    cmake -S "$root" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release </dev/null >"$work/configure.log" 2>&1 \
         || { tail -20 "$work/configure.log" >&2; die "capture: cmake configure failed"; }
 fi
 info "capture: building CadGoose"

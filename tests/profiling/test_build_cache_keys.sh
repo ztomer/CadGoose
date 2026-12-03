@@ -19,7 +19,7 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DIR="$(mktemp -d "${TMPDIR:-/tmp}/cadgoose-cachekeys-XXXXXX")"
 trap 'rm -rf "$DIR"' EXIT
 
-args=(-S "$REPO" -B "$DIR" -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON)
+args=(-S "$REPO" -B "$DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON)
 for dep in toml11 mimalloc; do
     src="$REPO/build/_deps/$dep-src"
     upper="$(printf '%s' "$dep" | tr '[:lower:]' '[:upper:]')"
@@ -58,17 +58,30 @@ launcher = m.group(1) if m and not m.group(1).endswith("NOTFOUND") else ""
 if launcher:
     compiles = uncached = 0
     by_ext: dict[str, int] = {}
-    for mk in build.glob("CMakeFiles/*.dir/build.make"):
-        for line in mk.read_text(encoding="utf-8").splitlines():
-            hit = re.search(r"\s-c\s+\S+\.(c|cpp|mm|m)\s*$", line)
-            if not hit:
-                continue
-            compiles += 1
-            if not line.strip().startswith(launcher):
-                uncached += 1
-                by_ext[hit.group(1)] = by_ext.get(hit.group(1), 0) + 1
+    # Ninja (CGS.MAKESTALE): each compile edge is `build OBJ: <LANG>_COMPILER__... SRC`,
+    # its indented variables below it, the launcher among them as LAUNCHER.
+    edge = None
+    def close(e):
+        global compiles, uncached
+        if e is None:
+            return
+        compiles += 1
+        if not e[1].startswith(launcher):
+            uncached += 1
+            by_ext[e[0]] = by_ext.get(e[0], 0) + 1
+    for line in (build / "build.ninja").read_text(encoding="utf-8").splitlines():
+        hit = re.match(r"build \S+\.o: (?:C|CXX|OBJC|OBJCXX)_COMPILER__\S+ \S+\.(c|cpp|mm|m)\b", line)
+        if hit:
+            close(edge)
+            edge = [hit.group(1), ""]
+        elif edge is not None and line.startswith("  LAUNCHER = "):
+            edge[1] = line[len("  LAUNCHER = "):]
+        elif edge is not None and not line.startswith(" "):
+            close(edge)
+            edge = None
+    close(edge)
     if compiles == 0:
-        fails.append("no compile lines found in any build.make (instrument blind)")
+        fails.append("no compile edges found in build.ninja (instrument blind)")
     if uncached:
         fails.append(f"{uncached} of {compiles} compiles bypass {launcher}: {by_ext}")
     print(f"✓ {compiles} compile lines read for the launcher")

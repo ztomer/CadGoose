@@ -99,7 +99,7 @@ if [ "$DO_BUILD" = true ]; then
     echo "Building binary..."
     mkdir -p "$BUILD_DIR"
     cd "$BUILD_DIR"
-    cmake .. -DCMAKE_BUILD_TYPE=Release
+    cmake -G Ninja .. -DCMAKE_BUILD_TYPE=Release
     cmake --build . --config Release --parallel $(sysctl -n hw.logicalcpu 2>/dev/null || echo 4)
     echo ""
 fi

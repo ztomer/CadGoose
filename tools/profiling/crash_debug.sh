@@ -25,7 +25,7 @@ if [ "${1:-}" = "--attach" ] && [ -n "${2:-}" ]; then
     lldb -b -p "$PID" -o "bt all" -o "frame variable" -o "quit" 2>&1 | tee "$OUTPUT_FILE"
 elif [ ! -f "$BUILD_DIR/CadGoose" ]; then
     echo "Building CadGoose..."
-    (cd "$BUILD_DIR" && cmake .. -DCMAKE_BUILD_TYPE=Release && make -j$(sysctl -n hw.logicalcpu) CadGoose)
+    (cd "$BUILD_DIR" && cmake -G Ninja .. -DCMAKE_BUILD_TYPE=Release && cmake --build . --target CadGoose --parallel "$(sysctl -n hw.logicalcpu)")
     echo "Launching CadGoose under lldb..."
     echo "Trigger the crash by interacting with the app."
     lldb -b "$BUILD_DIR/CadGoose" -o "run" -o "bt all" -o "frame variable" -o "quit" 2>&1 | tee "$OUTPUT_FILE"

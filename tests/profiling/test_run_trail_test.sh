@@ -46,8 +46,9 @@ done
 printf '#!/bin/sh\nexit 0\n' > "$out"
 chmod +x "$out"
 FAKE
-    printf '#!/bin/sh\nexit 0\n' > "$dir/bin/cmake"
-    printf '#!/bin/sh\nexit "${FAKE_MAKE_RC:-0}"\n' > "$dir/bin/make"
+    # The build is `cmake --build` (Ninja, CGS.MAKESTALE): configure passes, the build
+    # exits FAKE_MAKE_RC.
+    printf '#!/bin/sh\n[ "$1" = --build ] && exit "${FAKE_MAKE_RC:-0}"\nexit 0\n' > "$dir/bin/cmake"
     printf '#!/bin/sh\nexit 0\n' > "$dir/bin/pkill"
     # The script's settles (1 + 2 + 3 s) and its 1 s socket poll are real time on the desktop
     # and nothing on fakes: at a fifth they cost each case ~1 s, not ~6 (CIP.CADGOOSE: the step

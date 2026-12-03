@@ -186,8 +186,8 @@ echo "[3/7] Building..."
 cd "$BUILD_DIR"
 # `if !` on each pipeline: under set -e + pipefail a bare failing build ended
 # the script with the tool's status, so the 97 below was unreachable.
-if ! cmake .. -DCMAKE_BUILD_TYPE=Release 2>&1 | tail -3 ||
-   ! make -j"$(sysctl -n hw.logicalcpu)" CadGoose trail_detection_test 2>&1 | tail -5; then
+if ! cmake -G Ninja .. -DCMAKE_BUILD_TYPE=Release 2>&1 | tail -3 ||
+   ! cmake --build . --target CadGoose trail_detection_test --parallel "$(sysctl -n hw.logicalcpu)" 2>&1 | tail -5; then
     echo "  BUILD FAILED."
     exit 97
 fi
@@ -281,7 +281,7 @@ echo ""
 
 # Copy test frames to our output dir for easy reference
 if [ -d /tmp/trail_test_frames ]; then
-    cp -r /tmp/trail_test_frames "$OUTPUT_DIR/frames" 2>/dev/null || true
+    cp -R /tmp/trail_test_frames "$OUTPUT_DIR/frames" 2>/dev/null || true
     echo "Frames copied to: $OUTPUT_DIR/frames/"
 fi
 

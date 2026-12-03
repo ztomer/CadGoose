@@ -1,4 +1,14 @@
 cmake_minimum_required(VERSION 3.25)  # FetchContent SYSTEM
+# macOS ships GNU Make 3.81, which compares whole-second mtimes: a source
+# changed in the second of the last build looked up to date and the stale
+# binary ran (CGS.MAKESTALE). Ninja compares nanosecond mtimes, so a macOS
+# host builds with Ninja only (tests/profiling/test_same_second_rebuild.sh).
+if(CMAKE_HOST_APPLE AND CMAKE_GENERATOR MATCHES "Makefiles")
+    message(FATAL_ERROR
+        "CGS.MAKESTALE: the ${CMAKE_GENERATOR} generator misses a source changed in the "
+        "same second as the last build on macOS (Make 3.81 compares whole seconds). "
+        "Configure with -G Ninja (brew install ninja).")
+endif()
 # The minimum macOS, before project() as CMAKE_OSX_DEPLOYMENT_TARGET must be
 # (ROADMAP G0.14). The floor is written there and only there.
 include(cmake/MacOSFloor.cmake)
@@ -39,7 +49,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 #   MallocScribble=YES MallocPreScribble=YES ./CadGooseTests
 #
 # Enable via:
-#   cmake .. -DCMAKE_BUILD_TYPE=Debug -DENABLE_ASAN=ON
+#   cmake -G Ninja .. -DCMAKE_BUILD_TYPE=Debug -DENABLE_ASAN=ON
 #
 # Runtime flags for common macOS false positives:
 #   ASAN_OPTIONS=detect_odr_violation=0   suppress duplicate symbol warnings

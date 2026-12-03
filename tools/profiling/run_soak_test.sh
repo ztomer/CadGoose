@@ -104,10 +104,10 @@ echo "  Done."
 echo ""
 echo "[1/5] Building soak_fetch_test..."
 cd "$BUILD_DIR"
-cmake .. -DCMAKE_BUILD_TYPE=Release >/dev/null 2>&1
+cmake -G Ninja .. -DCMAKE_BUILD_TYPE=Release >/dev/null 2>&1
 # `if !` on the pipeline: under set -e + pipefail a bare failing build used to
 # exit here with make's status, so the 97 below was unreachable.
-if ! make -j"$(sysctl -n hw.logicalcpu)" soak_fetch_test 2>&1 | tail -5; then
+if ! cmake --build . --target soak_fetch_test --parallel "$(sysctl -n hw.logicalcpu)" 2>&1 | tail -5; then
     echo "  FAIL: Build failed."
     exit 97
 fi

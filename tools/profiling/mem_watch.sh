@@ -36,7 +36,7 @@ fi
 if [ -z "$CADGOOSE_PID" ] && [ "$QUICK" = false ]; then
     if [ ! -f "$BUILD_DIR/CadGoose" ]; then
         echo "Building CadGoose..."
-        (cd "$BUILD_DIR" && cmake .. -DCMAKE_BUILD_TYPE=Release && make -j$(sysctl -n hw.logicalcpu) CadGoose)
+        (cd "$BUILD_DIR" && cmake -G Ninja .. -DCMAKE_BUILD_TYPE=Release && cmake --build . --target CadGoose --parallel "$(sysctl -n hw.logicalcpu)")
     fi
     echo "Launching CadGoose..."
     "$BUILD_DIR/CadGoose" > /dev/null 2>&1 &
