@@ -1,5 +1,9 @@
 # Changelog
 
+## December 2, 2026 — A release tag names the version its commit declares
+
+- **`.gatesrc` declares `GOH_TAG_VERSION_SOURCES='changelog:docs/CHANGELOG.md'` (CG.TAGVERSRC).** goh's push gate now reads a two-part `vX.Y` as a release tag (GOH.TWOPARTTAG) and refused one with "NO version source declares a version", since CadGoose's version is its tag. The release commit declares it in the `## vX.Y` heading `scripts/ship_release.sh` cuts; `TagVersionSourceTest` in `tests/tools/test_ship_release.py` runs the kit's live cut with the real `.gatesrc`, tags it, and has `goh tag-version` pass `v1.84` and refuse a tag the commit does not name.
+
 ## November 14, 2026 — Wire goh ship release kit wrapper (CG1.SHIPKIT)
 
 - **Added `scripts/ship_release.sh` and `GOH_SHIP_*` wiring in `.gatesrc`.** Declared `GOH_SHIP_RELEASE`, `GOH_SHIP_PREFLIGHT`, `GOH_SHIP_CHANGELOG=kit`, and `GOH_SHIP_RELEASE_PUSHES=1`, plus `tests/tools/test_ship_release.py` covering preflight, 2-part tag resolution (`v1.83` ahead of legacy `v0.5.3`), rejection of stale `v0.5.3`-derived bumps, `docs/CHANGELOG.md` cutting, and `EST.CIWAIT` compliance. `scripts/ship_release.sh` delegates tagging/cask bumping to `scripts/push_release.sh` once explicitly released.

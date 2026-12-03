@@ -444,5 +444,52 @@ class ShipReleaseBehaviorTest(unittest.TestCase):
             self.assertIn("no native goh binary", chk.stderr, chk.stdout + chk.stderr)
 
 
+class TagVersionSourceTest(unittest.TestCase):
+    """CG.TAGVERSRC: goh's push gate reads a pushed `vX.Y` as a release tag
+    (GOH.TWOPARTTAG) and refuses one its commit does not declare; the release commit
+    declares the `## vX.Y` heading the kit cut. The kit's live cut, with the real
+    `.gatesrc`, tagged, meets the ref line the pre-push hook hands goh."""
+
+    def _tag_version(self, repo: Path, tag: str) -> subprocess.CompletedProcess[str]:
+        goh = GOH_DIR / "bin" / "goh"
+        if not goh.is_file():
+            self.skipTest(f"goh is not at {GOH_DIR} (private; hosted CI has none)")
+        sha = _git(repo, "rev-parse", f"{tag}^{{commit}}").stdout.strip()
+        refs = repo.parent / "refs"
+        refs.write_text(f"refs/tags/{tag} {sha} refs/tags/{tag} {'0' * 40}\n")
+        env = os.environ.copy()
+        env.pop("GOH_TAG_VERSION_SOURCES", None)
+        cmd = [str(goh), "tag-version", "--root", str(repo), "--refs-file", str(refs)]
+        return _run(cmd, cwd=repo, env=env, check=False)
+
+    def _released(self, tmp: Path) -> Path:
+        log = ShipReleaseBehaviorTest.DATED_UNRELEASED
+        repo, _, gh, _ = _init_fixture_repo(tmp, log)
+        (repo / ".gatesrc").write_text(GATESRC.read_text(encoding="utf-8"))
+        _git(repo, "add", ".gatesrc")
+        _git(repo, "commit", "-m", "chore: gate config", "--no-verify")
+        env = _base_env(gh, repo / "scripts" / "push_release.sh")
+        cmd = ["bash", "scripts/ship_release.sh", "1.84"]
+        res = _run(cmd, cwd=repo, env=env, check=False)
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        _git(repo, "tag", "v1.84")
+        return repo
+
+    def test_the_release_tag_the_kit_makes_passes_tag_version(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            res = self._tag_version(self._released(Path(td)), "v1.84")
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        source = _parse_gatesrc(GATESRC).get("GOH_TAG_VERSION_SOURCES")
+        self.assertEqual(source, "changelog:docs/CHANGELOG.md")
+
+    def test_a_tag_the_release_commit_does_not_declare_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = self._released(Path(td))
+            _git(repo, "tag", "v1.85", "v1.84")
+            res = self._tag_version(repo, "v1.85")
+            self.assertNotEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertIn("1.84", res.stdout + res.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

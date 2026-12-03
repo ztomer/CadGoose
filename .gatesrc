@@ -108,6 +108,11 @@ GOH_SHIP_PREFLIGHT='scripts/ship_release.sh --check {version}'
 # (tests/tools/test_ship_release.py ShipChangelogContractTest).
 GOH_SHIP_CHANGELOG='kit'
 GOH_SHIP_RELEASE_PUSHES=1
+# CG.TAGVERSRC: goh's push gate reads a pushed vX.Y as a release tag (GOH.TWOPARTTAG) and refuses
+# one its commit does not declare. CadGoose's version is its tag; the release commit declares it in
+# the `## vX.Y` heading scripts/ship_release.sh cuts (tests/tools/test_ship_release.py
+# TagVersionSourceTest).
+GOH_TAG_VERSION_SOURCES='changelog:docs/CHANGELOG.md'
 
 # Every scanner's floor, at nine tenths of what it read at GOH_GRACE=over
 # on 2026-11-15 (GOH.FLOORREQ; required from 2026-11-23, GOH.GRACEEND).
