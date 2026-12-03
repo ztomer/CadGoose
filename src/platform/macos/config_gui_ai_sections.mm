@@ -18,7 +18,7 @@
     NSTextField* section1 = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX, y, kSectionTitleWidth, kSectionTitleHeight)];
     section1.stringValue = @"CONNECTION";
     section1.font = [NSFont fontWithName:@"Maple Mono" size:kSectionTitleFontSize] ?: [NSFont systemFontOfSize:kSectionTitleFontSize weight:NSFontWeightBold];
-    section1.textColor = [NSColor colorWithWhite:0.6 alpha:1.0];
+    section1.textColor = [NSColor secondaryLabelColor];
     section1.backgroundColor = [NSColor clearColor];
     section1.bordered = NO; section1.editable = NO;
     [self addSubview:section1];
@@ -40,7 +40,7 @@
     self.portLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(kPortLabelX, y + kPortLabelYOffset, kPortLabelWidth, kSectionTitleHeight)];
     self.portLabel.stringValue = @"Port:";
     self.portLabel.font = [NSFont fontWithName:@"Maple Mono" size:kLabelFontSize] ?: [NSFont systemFontOfSize:kLabelFontSize];
-    self.portLabel.textColor = [NSColor whiteColor];
+    self.portLabel.textColor = [NSColor labelColor];
     self.portLabel.backgroundColor = [NSColor clearColor];
     self.portLabel.bordered = NO; self.portLabel.editable = NO;
     [self addSubview:self.portLabel];
@@ -58,7 +58,7 @@
     self.modelLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(kModelLabelX, y + kPortLabelYOffset, kModelLabelWidth, kSectionTitleHeight)];
     self.modelLabel.stringValue = @"Model:";
     self.modelLabel.font = [NSFont fontWithName:@"Maple Mono" size:kLabelFontSize] ?: [NSFont systemFontOfSize:kLabelFontSize];
-    self.modelLabel.textColor = [NSColor whiteColor];
+    self.modelLabel.textColor = [NSColor labelColor];
     self.modelLabel.backgroundColor = [NSColor clearColor];
     self.modelLabel.bordered = NO; self.modelLabel.editable = NO;
     [self addSubview:self.modelLabel];
@@ -90,7 +90,7 @@
 
     self.statusLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX, y - kControlHeight - 4, w - marginX*2, kSectionTitleHeight)];
     self.statusLabel.font = [NSFont fontWithName:@"Maple Mono" size:kLabelFontSize] ?: [NSFont systemFontOfSize:kLabelFontSize];
-    self.statusLabel.textColor = [NSColor colorWithWhite:0.85 alpha:1.0];
+    self.statusLabel.textColor = [NSColor secondaryLabelColor];
     self.statusLabel.backgroundColor = [NSColor clearColor];
     self.statusLabel.bordered = NO; self.statusLabel.editable = NO;
     self.statusLabel.identifier = @"connectionStatus";

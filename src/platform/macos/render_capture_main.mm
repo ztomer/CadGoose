@@ -17,11 +17,15 @@ namespace {
 // window is built but never ordered front, so nothing reaches the display.
 // The live window is translucent (clear background, NSVisualEffectView), so it
 // is composited over the scheme's desktop backdrop as it would be on screen;
-// its own appearance stays what the app gives it.
+// the scheme is the app appearance the window follows, as it follows the system.
 CaptureFrame RenderPreferences(CaptureScheme scheme, std::string* err) {
     [NSApplication sharedApplication];
     // No Dock icon, no activation, no focus grab for a render.
     [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
+    // The scheme stands in for the system appearance the live window follows.
+    NSApp.appearance = [NSAppearance appearanceNamed:scheme == CaptureScheme::Light
+                                                         ? NSAppearanceNameAqua
+                                                         : NSAppearanceNameDarkAqua];
 
     ConfigGUIWindowController* wc = [[ConfigGUIWindowController alloc] init];
     [wc prepareForDisplay];

@@ -68,7 +68,7 @@ static float* ColorFieldForIdentifier(NSString* ident) {
     NSTextField* appearanceLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(12, y - 2, 80, 24)];
     appearanceLabel.stringValue = @"Appearance:";
     appearanceLabel.font = [NSFont fontWithName:@"Maple Mono" size:13] ?: [NSFont systemFontOfSize:13];
-    appearanceLabel.textColor = [NSColor whiteColor];
+    appearanceLabel.textColor = [NSColor labelColor];
     appearanceLabel.backgroundColor = [NSColor clearColor];
     appearanceLabel.bordered = NO;
     appearanceLabel.editable = NO;
@@ -100,7 +100,7 @@ static float* ColorFieldForIdentifier(NSString* ident) {
     NSTextField* desc = [[NSTextField alloc] initWithFrame:NSMakeRect(12, y, w - 24, 20)];
     desc.stringValue = @"Edit custom colors below; use themes to save/load color presets.";
     desc.font = [NSFont fontWithName:@"Maple Mono" size:12] ?: [NSFont systemFontOfSize:12];
-    desc.textColor = [NSColor colorWithWhite:0.85 alpha:1.0];
+    desc.textColor = [NSColor secondaryLabelColor];
     desc.backgroundColor = [NSColor clearColor];
     desc.bordered = NO;
     desc.editable = NO;
@@ -126,9 +126,9 @@ static float* ColorFieldForIdentifier(NSString* ident) {
         h.bordered = NO; h.editable = NO; h.alignment = NSTextAlignmentCenter;
         [self addSubview:h];
     };
-    addColHeader(col1X, @"R", [NSColor colorWithRed:1 green:0.4 blue:0.4 alpha:1]);
-    addColHeader(col2X, @"G", [NSColor colorWithRed:0.4 green:1 blue:0.4 alpha:1]);
-    addColHeader(col3X, @"B", [NSColor colorWithRed:0.4 green:0.4 blue:1 alpha:1]);
+    addColHeader(col1X, @"R", [NSColor systemRedColor]);
+    addColHeader(col2X, @"G", [NSColor systemGreenColor]);
+    addColHeader(col3X, @"B", [NSColor systemBlueColor]);
 
     y -= 22;
 
@@ -147,7 +147,7 @@ static float* ColorFieldForIdentifier(NSString* ident) {
     auto addColorRow = [&](NSString* label, float* rPtr, float* gPtr, float* bPtr, NSString* prefix, float yPos) -> float {
         NSTextField* lf = [[NSTextField alloc] initWithFrame:NSMakeRect(12, yPos, 60, 16)];
         lf.font = [NSFont fontWithName:@"Maple Mono" size:11] ?: [NSFont systemFontOfSize:11];
-        lf.textColor = [NSColor whiteColor];
+        lf.textColor = [NSColor labelColor];
         lf.backgroundColor = [NSColor clearColor];
         lf.bordered = NO; lf.editable = NO;
         lf.stringValue = label;
@@ -164,8 +164,8 @@ static float* ColorFieldForIdentifier(NSString* ident) {
             NSTextField* vf = [[NSTextField alloc] initWithFrame:NSMakeRect(colX + sliderW + 2, yPos, valW, 16)];
             vf.font = [NSFont fontWithName:@"Maple Mono" size:9] ?: [NSFont systemFontOfSize:9];
             vf.stringValue = [NSString stringWithFormat:@"%.2f", *ptr];
-            vf.textColor = [NSColor whiteColor];
-            vf.backgroundColor = [NSColor colorWithWhite:0.15 alpha:1.0];
+            vf.textColor = [NSColor labelColor];
+            vf.backgroundColor = [NSColor controlBackgroundColor];
             vf.bordered = NO; vf.editable = YES;
             vf.identifier = sid;
             vf.target = self; vf.action = @selector(colorFieldChanged:);
@@ -203,7 +203,7 @@ static float* ColorFieldForIdentifier(NSString* ident) {
     NSTextField* themeLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(12, y, 60, 16)];
     themeLabel.stringValue = @"Themes";
     themeLabel.font = [NSFont fontWithName:@"Maple Mono" size:13] ?: [NSFont systemFontOfSize:13 weight:NSFontWeightSemibold];
-    themeLabel.textColor = [NSColor whiteColor];
+    themeLabel.textColor = [NSColor labelColor];
     themeLabel.backgroundColor = [NSColor clearColor];
     themeLabel.bordered = NO;
     themeLabel.editable = NO;

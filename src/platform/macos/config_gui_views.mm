@@ -32,7 +32,7 @@ static constexpr float kHighlightAlpha = 0.08f;
     if (self) {
         _nameLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(kNameLabelX, kNameLabelY, kNameLabelWidth, kNameLabelHeight)];
         _nameLabel.font = [NSFont fontWithName:@"Maple Mono" size:kNameFontSize] ?: [NSFont systemFontOfSize:kNameFontSize weight:NSFontWeightSemibold];
-        _nameLabel.textColor = [NSColor whiteColor];
+        _nameLabel.textColor = [NSColor labelColor];
         _nameLabel.backgroundColor = [NSColor clearColor];
         _nameLabel.bordered = NO;
         _nameLabel.editable = NO;
@@ -40,7 +40,7 @@ static constexpr float kHighlightAlpha = 0.08f;
 
         _descLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(kDescLabelX, kDescLabelY, kDescLabelWidth, kDescLabelHeight)];
         _descLabel.font = [NSFont fontWithName:@"Maple Mono" size:kDescFontSize] ?: [NSFont systemFontOfSize:kDescFontSize];
-        _descLabel.textColor = [NSColor colorWithWhite:0.85 alpha:1.0];
+        _descLabel.textColor = [NSColor secondaryLabelColor];
         _descLabel.backgroundColor = [NSColor clearColor];
         _descLabel.bordered = NO;
         _descLabel.editable = NO;
@@ -65,7 +65,7 @@ static constexpr float kHighlightAlpha = 0.08f;
     if (_selected) {
         NSRect highlightRect = NSInsetRect(self.bounds, kHighlightInset, 0);
         NSBezierPath* path = [NSBezierPath bezierPathWithRoundedRect:highlightRect xRadius:kHighlightRadius yRadius:kHighlightRadius];
-        [[NSColor colorWithWhite:1.0 alpha:kHighlightAlpha] setFill];
+        [[[NSColor labelColor] colorWithAlphaComponent:kHighlightAlpha] setFill];
         [path fill];
     }
     [super drawRect:dirtyRect];

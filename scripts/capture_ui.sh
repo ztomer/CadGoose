@@ -10,8 +10,8 @@
 #
 # Written into "$GOH_CAPTURE_OUT" (the push gate's capture check judges every
 # PNG there): goose-light.png and goose-dark.png (the goose over a light and a
-# dark desktop) and preferences.png (the window carries its own dark appearance,
-# so one frame says all of it).
+# dark desktop) and preferences-light.png and preferences-dark.png (the window
+# follows the system appearance; --scheme stands in for it, CGS.PREFSSCHEME).
 #
 # The settings the render reads are a fresh fixture directory
 # (CADGOOSE_CONFIG_DIR), never the owner's.
@@ -57,4 +57,5 @@ render() {  # render VIEW SCHEME PNG
 
 render goose light "$out/goose-light.png"
 render goose dark "$out/goose-dark.png"
-render preferences dark "$out/preferences.png"
+render preferences light "$out/preferences-light.png"
+render preferences dark "$out/preferences-dark.png"

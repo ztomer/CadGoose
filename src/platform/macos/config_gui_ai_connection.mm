@@ -101,7 +101,7 @@ static constexpr float kErrorDescMaxLength = 30;
         return;
     }
     self.statusLabel.stringValue = @"\u00B7 Testing...";
-    self.statusLabel.textColor = [NSColor colorWithWhite:0.85 alpha:1.0];
+    self.statusLabel.textColor = [NSColor secondaryLabelColor];
     NSString* endpoint = [self modelsEndpointForTest];
     NSURL* url = [NSURL URLWithString:endpoint];
     if (!url) { self.statusLabel.stringValue = @"\u2717 Invalid URL"; self.statusLabel.textColor = [NSColor systemRedColor]; return; }

@@ -63,9 +63,16 @@ void s_setBoolValue(const std::string& key, bool value) {
     self = [super initWithFrame:frame];
     if (self) {
         self.wantsLayer = YES;
-        self.layer.backgroundColor = [[NSColor separatorColor] CGColor];
     }
     return self;
+}
+// A CGColor is resolved once; updateLayer runs again when the system
+// appearance changes, so the line follows light and dark (CGS.PREFSSCHEME).
+- (BOOL)wantsUpdateLayer {
+    return YES;
+}
+- (void)updateLayer {
+    self.layer.backgroundColor = [[NSColor separatorColor] CGColor];
 }
 @end
 
@@ -95,7 +102,9 @@ void s_setBoolValue(const std::string& key, bool value) {
         self.window.backgroundColor = [NSColor clearColor];
         self.window.opaque = NO;
         self.window.title = @"Preferences";
-        self.window.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+        // No forced appearance: the window follows the app's, which follows
+        // the system (and `--render --scheme`, CGS.PREFSSCHEME); every colour
+        // below is a semantic one that resolves per appearance.
 
         // Hide zoom and miniaturize buttons (keep only close)
         [[self.window standardWindowButton:NSWindowMiniaturizeButton] setHidden:YES];
@@ -136,7 +145,6 @@ void s_setBoolValue(const std::string& key, bool value) {
 
         // Content container (below appbar)
         _contentContainer = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, windowWidth, kTableHeight)];
-        _contentContainer.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
         [contentView addSubview:_contentContainer];
 
         // --- Behaviors tab: list + detail split ---
@@ -212,13 +220,11 @@ void s_setBoolValue(const std::string& key, bool value) {
          _appearanceView = [[AppearanceTabView alloc] initWithFrame:_contentContainer.bounds];
          _appearanceView.wantsLayer = YES;
          _appearanceView.layer.backgroundColor = [[NSColor clearColor] CGColor];
-         _appearanceView.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
          _appearanceView.hidden = YES;
         [_contentContainer addSubview:_appearanceView];
 
 // --- AI tab ---
          _aiView = [[AITabView alloc] initWithFrame:_contentContainer.bounds];
-         _aiView.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
          _aiView.hidden = YES;
         [_contentContainer addSubview:_aiView];
 
@@ -303,6 +309,27 @@ void s_setBoolValue(const std::string& key, bool value) {
     _playContainer.hidden = YES;
     _appearanceView.hidden = YES;
     _aiView.hidden = YES;
+    // The row drawn selected is the row whose controls the detail pane shows,
+    // from the moment the window opens (CGS.PREFSSCHEME): the pane used to sit
+    // empty until a click while row 0 already looked selected.
+    [self showDetailForSelectedRow:&_selectedBehaviorRowIndex
+                             items:self.behaviorItems
+                            detail:self.detailBehavior
+                             table:self.behaviorsTable];
+    [self showDetailForSelectedRow:&_selectedPlayRowIndex
+                             items:self.playItems
+                            detail:self.detailPlay
+                             table:self.playTable];
+}
+
+- (void)showDetailForSelectedRow:(NSInteger*)selectedIdx
+                           items:(NSArray*)items
+                          detail:(BehaviorDetailView*)detail
+                           table:(NSTableView*)table {
+    if (items.count == 0) return;
+    if (*selectedIdx < 0 || *selectedIdx >= (NSInteger)items.count) *selectedIdx = 0;
+    [detail configureForBehavior:items[(NSUInteger)*selectedIdx][@"key"]];
+    [table reloadData];
 }
 
 - (void)tabChanged:(NSSegmentedControl*)sender {
