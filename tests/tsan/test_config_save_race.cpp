@@ -49,16 +49,41 @@ protected:
 };
 
 // Run `writer` on a second thread (the MCP server's role) while this thread
-// saves, then return; TSan judges the interleaving.
+// saves, then return; TSan judges the interleaving. TSan reports a pair of
+// accesses that no happens-before edge orders, however far apart they ran, so
+// the count is not stress: it needs saves and writes both to happen between
+// the thread's start and its join, with nothing but the code under test to
+// order them. A fixed count of saves did not ensure that: a writer thread the
+// scheduler starts late finds `stop` already set and never writes. So the
+// saves run until the writer has written kWrites times (a relaxed counter,
+// which TSan sees as no edge), bounded by 20 s; the 200 disk-writing saves
+// this used to make cost 5-6 s a test and 600 config writes a run
+// (CG.TAUDTSANLOOP).
+constexpr int kSaves = 2;
+constexpr int kWrites = 2;
+
 template <typename Writer>
 void RaceSaveAgainst(Writer writer) {
     std::atomic<bool> stop{false};
+    std::atomic<int> written{0};
     std::thread mcp([&] {
-        for (int i = 0; !stop.load(std::memory_order_relaxed); ++i) writer(i);
+        for (int i = 0; !stop.load(std::memory_order_relaxed); ++i) {
+            writer(i);
+            written.fetch_add(1, std::memory_order_relaxed);
+        }
     });
-    for (int i = 0; i < 200; ++i) Config_SaveAll();
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+    int saves = 0;
+    while ((saves < kSaves || written.load(std::memory_order_relaxed) < kWrites) &&
+           std::chrono::steady_clock::now() < deadline) {
+        Config_SaveAll();
+        ++saves;
+    }
     stop.store(true);
     mcp.join();
+    // A run without both halves proved nothing; say so rather than pass.
+    EXPECT_GE(saves, kSaves);
+    EXPECT_GE(written.load(), kWrites);
 }
 
 }  // namespace
