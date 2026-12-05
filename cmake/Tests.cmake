@@ -353,8 +353,13 @@ if(APPLE)
              COMMAND CadGooseTests --gtest_filter=${CG_TEST_GTEST_FILTER}
              WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 
-    # ThreadSanitizer suite (ROADMAP M1.2, M1.6): cmake/TestsTsan.cmake.
-    include(cmake/TestsTsan.cmake)
+    # ThreadSanitizer suite (ROADMAP M1.2, M1.6): cmake/TestsTsan.cmake. Not in
+    # the coverage build: its ctest run reads only CadGooseTests' profile, and
+    # the TSan binary there was a second run of the tsan step's suite, 13.6-17.6 s
+    # a push for 0 regions (CG.TAUDTSANCOV; scripts/check_coverage.sh pins the set).
+    if(NOT CODE_COVERAGE)
+        include(cmake/TestsTsan.cmake)
+    endif()
 
     # Regression guard — runs AFTER the suite (DEPENDS) and fails if the run
     # left anything dirty or untracked under tracked config/. Structural gate

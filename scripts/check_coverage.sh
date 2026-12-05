@@ -148,12 +148,28 @@ fi
 echo "==> cmake configure + build (CODE_COVERAGE=ON, ${BUILD_DIR#$ROOT/})"
 cmake -S "$ROOT" -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCODE_COVERAGE=ON >/dev/null 2>&1 \
     || { echo "ERROR: cmake configure failed" >&2; exit 1; }
+
+# The ctest run below exists to write the profile of $TEST_BIN, which is all the gate reads. Any
+# other ctest entry is a suite some other step owns, run here a second time for nothing: the TSan
+# binary did exactly that, 13.6-17.6 s a push with 0 regions added (CG.TAUDTSANCOV). So the set is
+# pinned: a new registration must be admitted here, by name, or kept out of the coverage build.
+COVERAGE_CTESTS="CadGooseTests config_tree_clean_after_tests"
+# shellcheck disable=SC2086
+listed=$(cd "$BUILD_DIR" && ctest -N $CTEST_ARGS | sed -n 's/^ *Test *#[0-9]*: //p' | sort | xargs)
+if [[ "$listed" != "$(tr ' ' '\n' <<<"$COVERAGE_CTESTS" | sort | xargs)" ]]; then
+    echo "ERROR: coverage ctest set is [$listed], expected [$COVERAGE_CTESTS]" >&2
+    exit 1
+fi
 cmake --build "$BUILD_DIR" --parallel "$(sysctl -n hw.logicalcpu)" >/dev/null 2>&1 \
     || { echo "ERROR: coverage build failed" >&2; exit 1; }
 
 # Hard fail, never warn: coverage measured over a failing suite is partial data wearing a green
 # number, and a release gate must not launder test failures into a percentage.
 echo "==> ctest (instrumented)"
+# Every profile merged below must be this run's. The build dir persists between runs, and a
+# profile left by an earlier one (an older binary, a suite since dropped) used to be merged with
+# the rest: on 2026-12-05 the leftovers hid 221 missed regions (27,972 merged vs 28,193 this run).
+find "$BUILD_DIR" -maxdepth 1 -name 'default-*.profraw' -delete
 # shellcheck disable=SC2086
 (cd "$BUILD_DIR" && LLVM_PROFILE_FILE="$BUILD_DIR/default-%p.profraw" \
     ctest --output-on-failure $CTEST_ARGS >/dev/null 2>&1) \
