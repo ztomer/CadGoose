@@ -4,6 +4,7 @@
 // unsynchronized access as an error and halt_on_error makes it a red exit.
 #include <gtest/gtest.h>
 #include "../test_scratch.h"
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
@@ -48,42 +49,65 @@ protected:
     std::optional<ScopedConfigDirOverride> m_override;
 };
 
-// Run `writer` on a second thread (the MCP server's role) while this thread
-// saves, then return; TSan judges the interleaving. TSan reports a pair of
-// accesses that no happens-before edge orders, however far apart they ran, so
-// the count is not stress: it needs saves and writes both to happen between
-// the thread's start and its join, with nothing but the code under test to
-// order them. A fixed count of saves did not ensure that: a writer thread the
-// scheduler starts late finds `stop` already set and never writes. So the
-// saves run until the writer has written kWrites times (a relaxed counter,
-// which TSan sees as no edge), bounded by 20 s; the 200 disk-writing saves
-// this used to make cost 5-6 s a test and 600 config writes a run
-// (CG.TAUDTSANLOOP).
-constexpr int kSaves = 2;
+// Run `writer` on a second thread (the MCP server's role) and `onMain` on this
+// one, and let TSan judge the pair. TSan reports two accesses that no
+// happens-before edge orders, however far apart in time they ran, so neither
+// a count nor an overlap is stress: the proof needs both halves to run between
+// the thread's start and its join with nothing but the code under test to
+// order them. So the writer writes kWrites times and then idles, and this
+// thread waits for those writes (a relaxed load, which TSan sees as no edge)
+// before it runs `onMain` kMains times; the run fails if either half is
+// missing, bounded by 20 s.
+//
+// Two properties of TSan shape this (probed on this toolchain, CG.TAUDTSANLOOP):
+// it names the earlier access of a race only while it can restore that
+// access's stack from its thread's event trace (a probe lost it between 40K
+// and 200K later events), and when it cannot, it drops the report AND disarms
+// the address, so no later race on it is reported either. Hence the order.
+// The writer's accesses come first and its trace then stays short: it idles
+// asleep, polling with a backoff, instead of writing on (a writer spinning
+// through writes while a save ran lost its first write, and an unlocked
+// ConfigOption_SetString passed 1 run of 20). And this thread touches nothing
+// of the writer's before the writes: with one save before them, the same
+// fault passed 20 runs of 20 (a larger history_size did not change that, so
+// the save's read is lost some other way). The 200 disk-writing saves this
+// used to make cost 5-6 s a test; a test now saves kMains times.
 constexpr int kWrites = 2;
+constexpr int kMains = 2;
 
-template <typename Writer>
-void RaceSaveAgainst(Writer writer) {
+template <typename Writer, typename OnMain>
+void RaceOnMainAgainst(Writer writer, OnMain onMain) {
     std::atomic<bool> stop{false};
     std::atomic<int> written{0};
     std::thread mcp([&] {
-        for (int i = 0; !stop.load(std::memory_order_relaxed); ++i) {
+        for (int i = 0; i < kWrites; ++i) {
             writer(i);
             written.fetch_add(1, std::memory_order_relaxed);
         }
+        for (auto nap = std::chrono::milliseconds(1); !stop.load(std::memory_order_relaxed);
+             nap = std::min(nap * 2, std::chrono::milliseconds(8))) {
+            std::this_thread::sleep_for(nap);
+        }
     });
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
-    int saves = 0;
-    while ((saves < kSaves || written.load(std::memory_order_relaxed) < kWrites) &&
+    while (written.load(std::memory_order_relaxed) < kWrites &&
            std::chrono::steady_clock::now() < deadline) {
-        Config_SaveAll();
-        ++saves;
+        std::this_thread::yield();
+    }
+    int mains = 0;
+    if (written.load(std::memory_order_relaxed) == kWrites) {
+        for (; mains < kMains; ++mains) onMain(mains);
     }
     stop.store(true);
     mcp.join();
     // A run without both halves proved nothing; say so rather than pass.
-    EXPECT_GE(saves, kSaves);
-    EXPECT_GE(written.load(), kWrites);
+    EXPECT_EQ(mains, kMains);
+    EXPECT_EQ(written.load(), kWrites);
+}
+
+template <typename Writer>
+void RaceSaveAgainst(Writer writer) {
+    RaceOnMainAgainst(writer, [](int) { Config_SaveAll(); });
 }
 
 }  // namespace
@@ -130,27 +154,14 @@ TEST_F(ConfigSaveRace, SaveAgainstMcpSetConfig) {
 // socket and be answered on the owning thread -- here the stub answers with a
 // canned reply, so a clean run also proves the MCP thread never touched g_config.
 namespace {
-// This thread plays the main thread: it toggles the settings, for as long as
-// it takes the MCP thread to issue 200 `request`s (and no longer than 20 s), so
-// the two are certain to overlap however the scheduler starts them.
+// This thread plays the main thread and toggles the settings, the MCP thread
+// issues `request`s; RaceOnMainAgainst makes both happen.
 template <typename Request>
 void RaceMainWritesAgainst(Request request) {
-    std::atomic<bool> stop{false};
-    std::atomic<int> issued{0};
-    std::thread mcp([&] {
-        for (int i = 0; !stop.load(std::memory_order_relaxed); ++i) {
-            request(i);
-            issued.fetch_add(1, std::memory_order_relaxed);
-        }
-    });
-    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
-    for (int i = 0; issued.load(std::memory_order_relaxed) < 200 &&
-                    std::chrono::steady_clock::now() < deadline; ++i) {
+    RaceOnMainAgainst(request, [](int i) {
         g_config.behaviors.fun.ball = (i & 1) != 0;
         g_config.behaviors.info.nametag = (i & 1) == 0;
-    }
-    stop.store(true);
-    mcp.join();
+    });
 }
 }  // namespace
 
@@ -176,14 +187,9 @@ TEST_F(ConfigSaveRace, McpResourceReadAgainstMainThreadWrites) {
 }
 
 TEST_F(ConfigSaveRace, GetAgainstSetHotkeyThroughRegistry) {
-    std::atomic<bool> stop{false};
-    std::thread mcp([&] {
-        for (int i = 0; !stop.load(std::memory_order_relaxed); ++i)
-            Hotkey_SetName(HotkeyId::HonckerHonk, (i & 1) ? kLongA : kLongB);
-    });
     std::string value;
-    for (int i = 0; i < 2000; ++i) Config_GetValueByKey("honcker_hotkey", &value, nullptr);
-    stop.store(true);
-    mcp.join();
+    RaceOnMainAgainst(
+        [](int i) { Hotkey_SetName(HotkeyId::HonckerHonk, (i & 1) ? kLongA : kLongB); },
+        [&value](int) { Config_GetValueByKey("honcker_hotkey", &value, nullptr); });
     EXPECT_TRUE(value == kLongA || value == kLongB);
 }

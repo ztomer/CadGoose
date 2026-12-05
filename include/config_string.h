@@ -20,6 +20,13 @@ struct ConfigOption;
 // could take it again.
 std::mutex& Config_StringMutex();
 
+// The only reads and writes of a registry string's storage; the caller holds
+// Config_StringMutex(). Each one is also reported to ThreadSanitizer as an
+// access to the string object, because the copy and assignment themselves
+// mostly run in libc++.dylib, which TSan does not see.
+std::string ConfigString_Load(const std::string& field);
+void ConfigString_Store(std::string& field, std::string value);
+
 // Copy of the option's string value, taken under the lock.
 std::string ConfigOption_GetString(const ConfigOption& opt);
 
