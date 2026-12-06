@@ -57,8 +57,7 @@ submodules). The minimum macOS is set in `cmake/MacOSFloor.cmake` and nowhere el
 ## Test
 
 ```bash
-./build/CadGooseTests                    # full suite (needs display for WindowTrail/OCR)
-./build/CadGooseTests --gtest_filter=-WindowTrailTest.*   # skip display tests
+./build/CadGooseTests                    # full suite (needs display for OCR)
 ctest --output-on-failure                # CI gate; its filter lives in tests/gtest_ci_filter.txt
 ```
 

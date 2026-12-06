@@ -315,9 +315,6 @@ if(APPLE)
     # Register the gtest binary with CTest. enable_testing() is required or
     # `ctest` finds no tests (which is why CI silently never ran them).
     # WORKING_DIRECTORY = source tree so the suite finds Assets/ at runtime.
-    # WindowTrailTest.* drives a real NSWindow server and can't run on a
-    # headless CI runner (it crashes), so it's excluded here — run it locally
-    # with `./build/CadGooseTests` on a machine with a display.
     enable_testing()
     # CI gtest filter — derived from the single source tests/gtest_ci_filter.txt
     # (per-exclusion reasons live there). Do NOT copy values into this file or

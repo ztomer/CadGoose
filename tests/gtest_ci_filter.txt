@@ -15,6 +15,4 @@
 #   with AX permission); nothing to drive headless.
 # - DraggingIntegration* — same live-app AX fixture (screen coordinates of
 #   the running app's GooseView); fails without an AX-permission GUI.
-# - WindowTrailTest* — drives a real NSWindow/window-server cycle and
-#   crashes headless (Tests.cmake note); run locally on a display machine.
--AccessibilityGUITest*:DraggingIntegration*:WindowTrailTest*
+-AccessibilityGUITest*:DraggingIntegration*

@@ -184,4 +184,4 @@ No full-screen overlay. Per-actor windows (BehaviorElementWindow, ItemWindow, Ef
 
 ## Test Results
 
-**1520+ tests, 0 failures** (CI: ~62 skipped: WindowTrailTest needs display, AccessibilityGUI tests headless-incompatible, LocalLLM tests need model).
+**1520+ tests, 0 failures** (CI: ~62 skipped: AccessibilityGUI tests headless-incompatible, LocalLLM tests need model).

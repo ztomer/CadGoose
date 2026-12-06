@@ -6,33 +6,49 @@
 // are obsoleted in macOS 15+. This test uses an alternative approach: it verifies
 // that drawRect is called synchronously when display is invoked, which is the
 // underlying mechanism that prevents trails.
+//
+// The content view IS production's ItemContentView (a subclass that only counts
+// its draws), so it carries whatever backing production gives a dropped item's
+// view: ItemContentView sets wantsLayer = YES, and only a layer-backed view's
+// -display calls -drawRect: synchronously. A plain NSView here (the old
+// TrailTestContentView) drew nothing on -display on macOS 27.2, so all five
+// tests failed whenever they ran: bare, in the full suite, anywhere. They never
+// passed "through the runner" either: scripts/run_tests_ci.sh (and
+// run_tests_concurrent.sh, which runs it twice) excluded WindowTrailTest*
+// through tests/gtest_ci_filter.txt, so it ran none of them (CG.WINDOWTRAILBARE).
+//
+// No test waits on the wall clock: where the old tests ran the run loop for
+// 50-100 ms to let "any async draw" happen, they now force every pending draw
+// now (-displayIfNeeded on the view, then a CATransaction flush), which is
+// what a run loop pass would have done, without the timing.
 
 #import <Cocoa/Cocoa.h>
+#import <QuartzCore/QuartzCore.h>
 #include <gtest/gtest.h>
+
+#import "item_window.h"
 
 // Track whether drawRect was called
 static BOOL s_drawRectCalled = NO;
 static int s_drawRectCallCount = 0;
 
-// Color view that tracks drawRect calls
-@interface TrailTestContentView : NSView
+// Production's item view, counting its draws. ItemContentView draws nothing
+// without an item; this fills its colour so the draw is a real one.
+@interface TrailTestContentView : ItemContentView
 @property (nonatomic, strong) NSColor* fillColor;
-@property (nonatomic, assign) BOOL drawRectWasCalled;
-@property (nonatomic, assign) int drawRectCount;
 @end
 
 @implementation TrailTestContentView
 - (void)drawRect:(NSRect)dirtyRect {
     s_drawRectCalled = YES;
     s_drawRectCallCount++;
-    self.drawRectWasCalled = YES;
-    self.drawRectCount++;
+    [super drawRect:dirtyRect];
     [self.fillColor setFill];
     NSRectFill(self.bounds);
 }
 @end
 
-// Test window with distinctive color content
+// Test window with distinctive color content, configured as ItemWindow is.
 @interface TrailTestWindow : NSWindow
 @end
 
@@ -50,13 +66,20 @@ static int s_drawRectCallCount = 0;
         self.hasShadow = NO;
         self.releasedWhenClosed = NO;
 
-        TrailTestContentView* contentView = [[TrailTestContentView alloc] initWithFrame:self.contentView.bounds];
+        TrailTestContentView* contentView =
+            [[TrailTestContentView alloc] initWithFrame:self.contentView.bounds item:nullptr];
         contentView.fillColor = color;
         self.contentView = contentView;
     }
     return self;
 }
 @end
+
+// Draws everything pending, now: the deterministic stand-in for a run loop pass.
+static void FlushPendingDraws(NSWindow* win) {
+    [[win contentView] displayIfNeeded];
+    [CATransaction flush];
+}
 
 // Test that display forces synchronous drawRect
 TEST(WindowTrailTest, DisplayCallsDrawRectSynchronously) {
@@ -94,8 +117,8 @@ TEST(WindowTrailTest, OrderFrontAfterDisplayNoDoubleDraw) {
     // Then orderFront
     [win orderFront:nil];
 
-    // Wait a bit for any async draws
-    [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+    // Draw whatever the orderFront left pending
+    FlushPendingDraws(win);
 
     // Should not have drawn again (backing store already clean)
     EXPECT_EQ(s_drawRectCallCount, countAfterDisplay) << "Double draw detected — potential trail source";
@@ -165,13 +188,15 @@ TEST(WindowTrailTest, WindowMovementClearsBacking) {
     EXPECT_TRUE(s_drawRectCalled) << "Initial drawRect not called";
     [win orderFront:nil];
 
-    // Move window
+    // Move window; count only the draws after it (the initial draw above
+    // already made the count 1, so counting from there proved nothing).
     s_drawRectCalled = NO;
+    s_drawRectCallCount = 0;
     [win setFrameOrigin:NSMakePoint(500, 500)];
 
     // After move, display should trigger drawRect again
     [[win contentView] setNeedsDisplay:YES];
-    [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+    FlushPendingDraws(win);
 
     // The window should redraw at new position
     // (We can't verify the old position is clean without screen capture,
