@@ -27,7 +27,7 @@ echo ""
 
 # Build
 echo "[1/4] Building..."
-if ! make -j"$(sysctl -n hw.logicalcpu)" -C "$BUILD_DIR" multi_goose_test 2>&1 | tail -3; then
+if ! cmake --build "$BUILD_DIR" --target multi_goose_test --parallel "$(sysctl -n hw.logicalcpu)" 2>&1 | tail -3; then
     echo "  ERROR: build failed"
     exit 97
 fi

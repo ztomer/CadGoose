@@ -65,7 +65,11 @@ tools/gate.sh [--staged|--full]             # house gates; --full = the CI copy 
   consume that file, and `tools/check_gtest_filter_parity.py` fails when a call
   site stops doing so (no second value copy). Window-server tests carry the
   `requires_display` label and are excluded headless; OCR tests skip without
-  `tesseract`.
+  `tesseract`. No gate runs them, so their binaries (and `pixel_format_probe`)
+  are `EXCLUDE_FROM_ALL`: their runners build them by name, and
+  `ctest -L requires_display` builds them first (`display_test_binaries`
+  fixture). `tests/profiling/test_default_build_set.sh` keeps `all` to the
+  app and what some gate runs.
 - Concurrent `CadGooseTests` runs are safe and gated: each process gets its
   own config sandbox (`/tmp/cadgoose-test-config-XXXXXX`, removed when green),
   the MCP HTTP tests bind port 0 (`MCP_HTTPPort()` reads it back) and the

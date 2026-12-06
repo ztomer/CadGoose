@@ -370,23 +370,31 @@ if(APPLE)
     set_tests_properties(config_tree_clean_after_tests PROPERTIES DEPENDS CadGooseTests)
 
     # Standalone E2E targets — require a display server (ScreenCaptureKit).
-    # Excluded in headless CI via `ctest -E "requires_display"`.
-    add_test(NAME trail_detection_test COMMAND trail_detection_test
-             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
-    set_tests_properties(trail_detection_test PROPERTIES LABELS "requires_display")
-
-    add_test(NAME soak_fetch_test COMMAND soak_fetch_test
-             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
-    set_tests_properties(soak_fetch_test PROPERTIES LABELS "requires_display")
-
-    add_test(NAME multi_goose_test COMMAND multi_goose_test
-             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
-    set_tests_properties(multi_goose_test PROPERTIES LABELS "requires_display")
+    # Every gate's ctest excludes them by label (`-LE requires_display`), and no gate
+    # runs them, so they are EXCLUDE_FROM_ALL: a plain `cmake --build` (the release
+    # and the coverage build) no longer compiles them, 14 ninja edges and 19.2 s
+    # compile CPU cold per build (CG.TAUDDISPLAYALL). Their runners
+    # (tools/profiling/run_*_test.sh) build them by name; `ctest -L requires_display`
+    # builds them first through the display_test_binaries fixture, so it never runs
+    # a missing or stale binary. tests/profiling/test_default_build_set.sh holds the
+    # rule: an executable in `all` is the app or one some gate's ctest runs.
+    set(CADGOOSE_DISPLAY_TESTS trail_detection_test soak_fetch_test multi_goose_test)
+    add_test(NAME display_test_binaries
+             COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --config $<CONFIG>
+                     --target ${CADGOOSE_DISPLAY_TESTS})
+    set_tests_properties(display_test_binaries PROPERTIES
+        LABELS "requires_display" FIXTURES_SETUP display_test_binaries)
+    foreach(display_test IN LISTS CADGOOSE_DISPLAY_TESTS)
+        add_test(NAME ${display_test} COMMAND ${display_test}
+                 WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+        set_tests_properties(${display_test} PROPERTIES
+            LABELS "requires_display" FIXTURES_REQUIRED display_test_binaries)
+    endforeach()
 
     # Trail detection test — standalone binary, not a gtest.
     # Connects to running CadGoose app via Unix socket, captures screenshots,
     # and analyzes pixels for window trail artifacts.
-    add_executable(trail_detection_test
+    add_executable(trail_detection_test EXCLUDE_FROM_ALL
         tests/platform/macos/test_window_trail_detection.mm
         src/platform/macos/command_socket.mm
         src/common/accept_loop.cpp
@@ -413,7 +421,7 @@ if(APPLE)
         COMPILE_FLAGS "-fobjc-arc"
     )
 
-    add_executable(soak_fetch_test
+    add_executable(soak_fetch_test EXCLUDE_FROM_ALL
         tests/platform/macos/test_soak_fetch_visibility.mm
         src/platform/macos/command_socket.mm
         src/common/accept_loop.cpp
@@ -436,7 +444,7 @@ if(APPLE)
         COMPILE_FLAGS "-fobjc-arc"
     )
 
-    add_executable(multi_goose_test
+    add_executable(multi_goose_test EXCLUDE_FROM_ALL
         tests/platform/macos/test_multi_goose.mm
         src/platform/macos/command_socket.mm
         src/common/accept_loop.cpp
@@ -462,7 +470,7 @@ if(APPLE)
     # One-off QA probe: dumps the pixel format ScreenCaptureKit actually
     # delivers (BGRA vs RGBA confusion once broke trail detection). Not an
     # assertion test — a diagnostic that saves /tmp/test_captured_frame.png.
-    add_executable(pixel_format_probe
+    add_executable(pixel_format_probe EXCLUDE_FROM_ALL
         tests/platform/macos/test_pixel_format_debug.mm
     )
     target_include_directories(pixel_format_probe PRIVATE
