@@ -112,6 +112,14 @@ endif()
 # SYSTEM include so its headers' warnings are not ours (v4.4.0 declares
 # `operator"" _toml`, which clang deprecates; this replaced a blanket
 # -Wno-deprecated-literal-operator that hid the same thing in our own code).
+#
+# Populated in this process (CMP0168 NEW), not by a sub-build per dependency:
+# the OLD way configured and built a sub-project for each at every configure,
+# and the gate configures every run into a kept build/ (scripts/gate_build.sh,
+# CG.SPAWNNOCLEANBUILD). The sources stay in build/_deps/<name>-src.
+if(POLICY CMP0168)
+    cmake_policy(SET CMP0168 NEW)
+endif()
 include(FetchContent)
 FetchContent_Declare(
     toml11
@@ -130,8 +138,8 @@ if(MACOS)
     enable_language(OBJCXX)
     find_package(Threads REQUIRED)
 
-    file(GLOB_RECURSE COMMON_SOURCES "src/common/*.cpp" "src/common/*.mm")
-    file(GLOB_RECURSE PLATFORM_SOURCES "src/platform/macos/*.cpp" "src/platform/macos/*.mm")
+    file(GLOB_RECURSE COMMON_SOURCES CONFIGURE_DEPENDS "src/common/*.cpp" "src/common/*.mm")
+    file(GLOB_RECURSE PLATFORM_SOURCES CONFIGURE_DEPENDS "src/platform/macos/*.cpp" "src/platform/macos/*.mm")
 
     set(SOURCES ${COMMON_SOURCES} ${PLATFORM_SOURCES})
 
@@ -277,8 +285,8 @@ elseif(LINUX)
         "${CMAKE_CURRENT_BINARY_DIR}/wlr-virtual-pointer-unstable-v1-client-protocol.h"
     )
 
-    file(GLOB_RECURSE COMMON_SOURCES "src/common/*.cpp")
-    file(GLOB_RECURSE PLATFORM_SOURCES "src/platform/linux/*.cpp")
+    file(GLOB_RECURSE COMMON_SOURCES CONFIGURE_DEPENDS "src/common/*.cpp")
+    file(GLOB_RECURSE PLATFORM_SOURCES CONFIGURE_DEPENDS "src/platform/linux/*.cpp")
     set(SOURCES ${COMMON_SOURCES} ${PLATFORM_SOURCES} ${GENERATED_SOURCES})
 
     if(NOT APPLE)

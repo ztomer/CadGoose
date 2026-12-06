@@ -23,10 +23,11 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq $(grep -v '^#' scripts/linux_apt_packages.txt)
-      - name: Configure
-        run: rm -rf build && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-      - name: Build
-        run: cmake --build build --config Release --parallel $(nproc)
+      # The gate's build script, from an empty build/: the local gate keeps
+      # build/ between runs (CG.SPAWNNOCLEANBUILD), so this is where a clean
+      # checkout is proven to configure and build.
+      - name: Configure and build (clean)
+        run: bash scripts/gate_build.sh --clean
       - name: Release binary is quiet
         run: |
           bash tests/profiling/test_check_quiet_version.sh
