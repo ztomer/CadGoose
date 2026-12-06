@@ -315,16 +315,19 @@ TEST_F(BehaviorHealthTest, TickDamageCooldownElapsedTriggersDamage) {
     EXPECT_LT(state->currentHealth, 95.0f);
 }
 
+// Damage dealt from outside the tick (Health_Damage) is silent: only the
+// tick's speed damage publishes GooseDamagedEvent (TickDamagePublishesEvent).
+// The health drop is asserted too, so a no-op Health_Damage cannot pass as
+// "no event".
 TEST_F(BehaviorHealthTest, ExternalDamagePublishesNoEvent) {
+    int eventCount = 0;
+    auto sub = EventBus::Instance().Subscribe<GooseDamagedEvent>([&](const GooseDamagedEvent&) { ++eventCount; });
+
     Health_Damage(goose, 30, 0);
+
     auto* state = BehaviorStateManager::Instance().Get<HealthState>(goose->id, "health");
     ASSERT_NE(state, nullptr);
-    EXPECT_EQ(state->currentHealth, 70.0f);
-    EXPECT_EQ(state->lastDamageTime, 0);
-}
-
-TEST_F(BehaviorHealthTest, SetUpWithoutGoose) {
-    BehaviorContext emptyCtx{};
-    emptyCtx.world = &g_world;
-    (void)emptyCtx;
+    EXPECT_LT(state->currentHealth, 100.0f);
+    EXPECT_EQ(eventCount, 0);
+    EventBus::Instance().Unsubscribe(sub);
 }

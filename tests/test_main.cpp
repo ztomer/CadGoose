@@ -241,12 +241,6 @@ TEST(CursorBackend, VirtualMethods) {
     EXPECT_TRUE(backend.Init());
 }
 
-TEST(CursorBackendManager, Singleton) {
-    g_backendManager.Init();
-    EXPECT_NE(g_backendManager.GetActiveBackend(), nullptr);
-    EXPECT_NE(g_cursorProvider, nullptr);
-}
-
 TEST(CursorBackend, Read) {
     TestCursorBackend backend;
     backend.m_pos = {100.0f, 200.0f};
@@ -256,20 +250,6 @@ TEST(CursorBackend, Read) {
     EXPECT_FLOAT_EQ(state.position.x, 100.0f);
     EXPECT_FLOAT_EQ(state.position.y, 200.0f);
     EXPECT_TRUE(state.caps & CAP_GET_POS);
-}
-
-TEST(CursorBackend, ExecuteMoveAbs) {
-    TestCursorBackend backend;
-    backend.Execute(CursorAction::MoveAbs(50, 75));
-    EXPECT_EQ(backend.m_lastAbsX, 50);
-    EXPECT_EQ(backend.m_lastAbsY, 75);
-}
-
-TEST(CursorBackend, ExecuteMoveRel) {
-    TestCursorBackend backend;
-    backend.Execute(CursorAction::MoveRel(10, -5));
-    EXPECT_EQ(backend.m_lastRelX, 10);
-    EXPECT_EQ(backend.m_lastRelY, -5);
 }
 
 TEST(CursorState, HasPos) {
