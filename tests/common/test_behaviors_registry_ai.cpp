@@ -13,6 +13,7 @@
 #include "goose.h"
 #include "world.h"
 #include "ai_text_meme.h"
+#include "ai_provider_route.h"
 #include "hotkey.h"
 #include "behaviors/states/rainbow_state.h"
 #include "behaviors/states/acid_state.h"
@@ -228,87 +229,58 @@ TEST(BehaviorStateManager, MultipleGeese) {
 }
 
 // ===========================
-// AI HTTP Client Endpoint Tests
+// AI provider routing: the production mapping (ai_http_client.mm), not a copy
 // ===========================
-struct CompEndpointTestCase {
+struct ProviderRouteCase {
     int providerType;
     int osaurusPort;
     int ollamaPort;
     std::string customEndpoint;
-    std::string expected;
+    std::string expectedChat;
+    std::string expectedModels;
+    std::string expectedModel;
+    int expectedPort;
 };
 
-static std::string GenerateCompEndpoint(int providerType, int osaurusPort, int ollamaPort, const std::string& customEndpoint) {
-    switch (providerType) {
-        case 0:
-            return "http://localhost:" + std::to_string(osaurusPort) + "/v1/chat/completions";
-        case 1:
-            return "http://localhost:" + std::to_string(ollamaPort) + "/v1/chat/completions";
-        case 2:
-            return customEndpoint;
-        default:
-            return "http://localhost:1337/v1/chat/completions";
-    }
+void PrintTo(const ProviderRouteCase& c, std::ostream* os) {
+    *os << "provider " << c.providerType << " -> " << c.expectedChat;
 }
 
-class CompAIEndpointTest : public ::testing::TestWithParam<CompEndpointTestCase> {};
+class AIProviderRouteTest : public ::testing::TestWithParam<ProviderRouteCase> {};
 
-TEST_P(CompAIEndpointTest, GeneratesCorrectURL) {
+TEST_P(AIProviderRouteTest, RoutesProviderToItsEndpointModelAndPort) {
     const auto& p = GetParam();
-    std::string result = GenerateCompEndpoint(p.providerType, p.osaurusPort, p.ollamaPort, p.customEndpoint);
-    EXPECT_EQ(result, p.expected);
+    Config::AIConfig ai;
+    ai.providerType = p.providerType;
+    ai.osaurusPort = p.osaurusPort;
+    ai.ollamaPort = p.ollamaPort;
+    ai.osaurusModel = "osaurus-model";
+    ai.ollamaModel = "ollama-model";
+    ai.customEndpoint = p.customEndpoint;
+    ai.customModel = "custom-model";
+
+    const AIProviderRoute route = ResolveAIProviderRoute(ai);
+    EXPECT_EQ(route.chatEndpoint, p.expectedChat);
+    EXPECT_EQ(route.modelsEndpoint, p.expectedModels);
+    EXPECT_EQ(route.model, p.expectedModel);
+    EXPECT_EQ(route.port, p.expectedPort);
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    CompEndpointScenarios, CompAIEndpointTest,
+    ProviderRoutes, AIProviderRouteTest,
     ::testing::Values(
-        CompEndpointTestCase{0, 1337, 11434, "", "http://localhost:1337/v1/chat/completions"},
-        CompEndpointTestCase{0, 8080, 11434, "", "http://localhost:8080/v1/chat/completions"},
-        CompEndpointTestCase{1, 1337, 11434, "", "http://localhost:11434/v1/chat/completions"},
-        CompEndpointTestCase{1, 1337, 12345, "", "http://localhost:12345/v1/chat/completions"},
-        CompEndpointTestCase{2, 1337, 11434, "http://my-server:9999/v1/chat/completions", "http://my-server:9999/v1/chat/completions"},
-        CompEndpointTestCase{2, 1337, 11434, "https://api.openai.com/v1/chat/completions", "https://api.openai.com/v1/chat/completions"},
-        CompEndpointTestCase{99, 1337, 11434, "", "http://localhost:1337/v1/chat/completions"}
-    )
-);
-
-// ===========================
-// AI Model Resolution Tests
-// ===========================
-struct ModelResolutionTestCase {
-    int providerType;
-    std::string osaurusModel;
-    std::string ollamaModel;
-    std::string customModel;
-    std::string expected;
-};
-
-static std::string ResolveModel(int providerType, const std::string& osaurusModel, const std::string& ollamaModel, const std::string& customModel) {
-    switch (providerType) {
-        case 0: return "foundation";
-        case 1: return osaurusModel;
-        case 2: return ollamaModel;
-        case 3: return customModel;
-        default: return "foundation";
-    }
-}
-
-class AIModelTest : public ::testing::TestWithParam<ModelResolutionTestCase> {};
-
-TEST_P(AIModelTest, ResolvesCorrectModel) {
-    const auto& p = GetParam();
-    std::string result = ResolveModel(p.providerType, p.osaurusModel, p.ollamaModel, p.customModel);
-    EXPECT_EQ(result, p.expected);
-}
-
-INSTANTIATE_TEST_SUITE_P(
-    ModelScenarios, AIModelTest,
-    ::testing::Values(
-        ModelResolutionTestCase{0, "osaurus", "llama3", "custom", "foundation"},
-        ModelResolutionTestCase{1, "osaurus-v2", "llama3", "custom", "osaurus-v2"},
-        ModelResolutionTestCase{2, "osaurus", "llama3.1", "custom", "llama3.1"},
-        ModelResolutionTestCase{3, "osaurus", "llama3", "gpt-4", "gpt-4"},
-        ModelResolutionTestCase{99, "osaurus", "llama3", "custom", "foundation"}
+        ProviderRouteCase{Config::kProviderFoundation, 1337, 11434, "http://c:1/v1/chat/completions",
+            "local://coreml/foundation", Config::kDefaultModelsEndpoint, "foundation", 0},
+        ProviderRouteCase{Config::kProviderOsaurus, 8080, 11434, "http://c:1/v1/chat/completions",
+            "http://localhost:8080/v1/chat/completions", "http://localhost:8080/v1/models", "osaurus-model", 8080},
+        ProviderRouteCase{Config::kProviderOllama, 8080, 12345, "http://c:1/v1/chat/completions",
+            "http://localhost:12345/v1/chat/completions", "http://localhost:12345/api/tags", "ollama-model", 12345},
+        ProviderRouteCase{Config::kProviderCustom, 8080, 12345, "https://api.example.com/v1/chat/completions",
+            "https://api.example.com/v1/chat/completions", "https://api.example.com/v1/chat/completions", "custom-model", 0},
+        ProviderRouteCase{99, 8080, 12345, "http://c:1/v1/chat/completions",
+            Config::kDefaultChatEndpoint, Config::kDefaultModelsEndpoint, "foundation", 0},
+        ProviderRouteCase{-1, 8080, 12345, "http://c:1/v1/chat/completions",
+            Config::kDefaultChatEndpoint, Config::kDefaultModelsEndpoint, "foundation", 0}
     )
 );
 

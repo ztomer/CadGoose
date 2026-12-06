@@ -1,6 +1,7 @@
 #include "ai_text_meme.h"
 #include "log.h"
 #include "config.h"
+#include "ai_provider_route.h"
 #include "world.h"
 #include "local_llm.h"
 
@@ -122,39 +123,23 @@ static void SendGenerateRequest(const std::string& prompt, float temperature) {
     s_nextGenTime = [[NSDate date] timeIntervalSince1970] + kAITextInitialCooldown;
     NSString* nsPrompt = [NSString stringWithUTF8String:prompt.c_str()];
 
-    NSString* endpoint = @"";
-    NSString* model = @"";
-    switch (g_config.ai.providerType) {
-        case 0:
-            // Foundation: use local CoreML LLM if available, otherwise fall back to file texts
-            LocalLLM_Init();
-            if (LocalLLM_GetState() == LocalLLMState::Ready) {
-                CG_DEBUG("AITEXT", "Foundation provider: routing to local CoreML LLM");
-                TryLocalGeneration(prompt, temperature);
-            } else {
-                CG_ERROR("AITEXT", "Foundation provider: no local model available, using file texts");
-                // Don't set s_nextGenTime here - let file queue handle it
-                // File texts are always available via Dequeue fallback
-                s_nextGenTime = [[NSDate date] timeIntervalSince1970] + kAITextErrorCooldown; // Gentle cooldown
-            }
-            return;
-        case 1:
-            endpoint = [NSString stringWithFormat:@"http://localhost:%d/v1/chat/completions", g_config.ai.osaurusPort];
-            model = [NSString stringWithUTF8String:g_config.ai.osaurusModel.c_str()];
-            break;
-        case 2:
-            endpoint = [NSString stringWithFormat:@"http://localhost:%d/v1/chat/completions", g_config.ai.ollamaPort];
-            model = [NSString stringWithUTF8String:g_config.ai.ollamaModel.c_str()];
-            break;
-        case 3:
-            endpoint = [NSString stringWithUTF8String:g_config.ai.customEndpoint.c_str()];
-            model = [NSString stringWithUTF8String:g_config.ai.customModel.c_str()];
-            break;
-        default:
-            endpoint = [NSString stringWithUTF8String:Config::kDefaultChatEndpoint];
-            model = @"foundation";
-            break;
+    if (g_config.ai.providerType == Config::kProviderFoundation) {
+        // Foundation: use local CoreML LLM if available, otherwise fall back to file texts
+        LocalLLM_Init();
+        if (LocalLLM_GetState() == LocalLLMState::Ready) {
+            CG_DEBUG("AITEXT", "Foundation provider: routing to local CoreML LLM");
+            TryLocalGeneration(prompt, temperature);
+        } else {
+            CG_ERROR("AITEXT", "Foundation provider: no local model available, using file texts");
+            // Don't set s_nextGenTime here - let file queue handle it
+            // File texts are always available via Dequeue fallback
+            s_nextGenTime = [[NSDate date] timeIntervalSince1970] + kAITextErrorCooldown; // Gentle cooldown
+        }
+        return;
     }
+    const AIProviderRoute route = ResolveAIProviderRoute(g_config.ai);
+    NSString* endpoint = [NSString stringWithUTF8String:route.chatEndpoint.c_str()];
+    NSString* model = [NSString stringWithUTF8String:route.model.c_str()];
 
     NSURL* url = [NSURL URLWithString:endpoint];
     if (!url) {

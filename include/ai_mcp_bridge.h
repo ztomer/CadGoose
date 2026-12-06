@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -15,3 +16,16 @@ std::vector<std::string> AI_TokenizeMessage(const std::string& message);
 // Check if a set of normalized tokens matches a specific command pattern.
 bool AI_MatchTokens(const std::vector<std::string>& tokens,
                     const std::vector<std::string>& pattern);
+
+// What the chat window shows for one LLM round trip. A usable reply (text and
+// no error) is shown as is; otherwise the message is tried as an MCP command;
+// failing that, the LLM's error text if there is any, else the canned fallback.
+enum class AIChatReply { LLMResponse, MCPResponse, LLMError, Fallback };
+
+struct AIChatOutcome {
+    bool hasText = false;  // the LLM returned non-empty text
+    bool failed = false;   // the request ended with an error
+};
+
+// tryMCP runs only when the LLM reply is unusable, and at most once.
+AIChatReply AI_ChooseChatReply(AIChatOutcome outcome, const std::function<bool()>& tryMCP);

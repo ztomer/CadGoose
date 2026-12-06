@@ -181,3 +181,10 @@ bool AI_TryMCPCommand(const std::string& message, std::string& response) {
 
     return false;
 }
+
+AIChatReply AI_ChooseChatReply(AIChatOutcome outcome, const std::function<bool()>& tryMCP) {
+    if (outcome.hasText && !outcome.failed) return AIChatReply::LLMResponse;
+    if (tryMCP()) return AIChatReply::MCPResponse;
+    if (outcome.hasText) return AIChatReply::LLMError;
+    return AIChatReply::Fallback;
+}

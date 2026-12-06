@@ -12,6 +12,9 @@
 
 #import <Cocoa/Cocoa.h>
 
+#include "ai_mcp_bridge.h"
+#include "config.h"
+
 #pragma mark - Keyword Extraction (C++ replica of Foundation fallback logic)
 
 struct KeywordMatcher {
@@ -306,102 +309,101 @@ TEST(AIChatFallback, NoFalsePositive) {
     EXPECT_EQ(select_response(km), "name_response");
 }
 
-#pragma mark - Endpoint Generation
+#pragma mark - Chat client wiring (AIHTTPClient reads the production route)
 
-struct EndpointTestCase {
-    int providerType;
-    int osaurusPort;
-    int ollamaPort;
-    std::string customEndpoint;
-    std::string expected;
-};
+// AIHTTPClient is declared inside ai_http_client.mm; ai_chat_window.mm reaches it
+// through the same redeclaration of the methods it calls.
+@interface AIHTTPClient : NSObject
+- (NSString*)currentEndpoint;
+- (NSString*)currentModel;
+@end
 
-static std::string generateEndpoint(int providerType, int osaurusPort, int ollamaPort, const std::string& customEndpoint) {
-    switch (providerType) {
-        case 0:
-            return "http://localhost:" + std::to_string(osaurusPort) + "/v1/chat/completions";
-        case 1:
-            return "http://localhost:" + std::to_string(ollamaPort) + "/v1/chat/completions";
-        case 2:
-            return customEndpoint;
-        default:
-            return "http://localhost:1337/v1/chat/completions";
+class AIHTTPClientRouteTest : public ::testing::Test {
+protected:
+    void SetUp() override { saved_ = g_config.ai; }
+    void TearDown() override { g_config.ai = saved_; }
+
+    static std::string Endpoint() {
+        @autoreleasepool { return std::string([[[AIHTTPClient alloc] init] currentEndpoint].UTF8String); }
     }
-}
+    static std::string Model() {
+        @autoreleasepool { return std::string([[[AIHTTPClient alloc] init] currentModel].UTF8String); }
+    }
 
-class AIEndpointTest : public ::testing::TestWithParam<EndpointTestCase> {};
-
-TEST_P(AIEndpointTest, GeneratesCorrectURL) {
-    const auto& p = GetParam();
-    std::string result = generateEndpoint(p.providerType, p.osaurusPort, p.ollamaPort, p.customEndpoint);
-    EXPECT_EQ(result, p.expected);
-}
-
-INSTANTIATE_TEST_SUITE_P(
-    EndpointScenarios, AIEndpointTest,
-    ::testing::Values(
-        EndpointTestCase{0, 1337, 11434, "", "http://localhost:1337/v1/chat/completions"},
-        EndpointTestCase{0, 8080, 11434, "", "http://localhost:8080/v1/chat/completions"},
-        EndpointTestCase{0, 5000, 11434, "", "http://localhost:5000/v1/chat/completions"},
-        EndpointTestCase{1, 1337, 11434, "", "http://localhost:11434/v1/chat/completions"},
-        EndpointTestCase{1, 1337, 12345, "", "http://localhost:12345/v1/chat/completions"},
-        EndpointTestCase{2, 1337, 11434, "http://my-server:9999/v1/chat/completions", "http://my-server:9999/v1/chat/completions"},
-        EndpointTestCase{2, 1337, 11434, "https://api.openai.com/v1/chat/completions", "https://api.openai.com/v1/chat/completions"},
-        EndpointTestCase{99, 1337, 11434, "", "http://localhost:1337/v1/chat/completions"}
-    )
-);
-
-#pragma mark - Completion Handler Logic
-
-enum class HandlerResult {
-    LLMResponse,
-    MCPResponse,
-    LLMError,
-    Fallback
+private:
+    Config::AIConfig saved_;
 };
 
-struct HandlerTestCase {
-    bool hasResponse;
-    bool hasError;
+TEST_F(AIHTTPClientRouteTest, OsaurusProviderUsesOsaurusPortAndModel) {
+    g_config.ai.providerType = Config::kProviderOsaurus;
+    g_config.ai.osaurusPort = 8080;
+    g_config.ai.ollamaPort = 12345;
+    g_config.ai.osaurusModel = "osaurus-model";
+    g_config.ai.ollamaModel = "ollama-model";
+    EXPECT_EQ(Endpoint(), "http://localhost:8080/v1/chat/completions");
+    EXPECT_EQ(Model(), "osaurus-model");
+}
+
+TEST_F(AIHTTPClientRouteTest, OllamaProviderUsesOllamaPortAndModel) {
+    g_config.ai.providerType = Config::kProviderOllama;
+    g_config.ai.osaurusPort = 8080;
+    g_config.ai.ollamaPort = 12345;
+    g_config.ai.osaurusModel = "osaurus-model";
+    g_config.ai.ollamaModel = "ollama-model";
+    EXPECT_EQ(Endpoint(), "http://localhost:12345/v1/chat/completions");
+    EXPECT_EQ(Model(), "ollama-model");
+}
+
+TEST_F(AIHTTPClientRouteTest, CustomProviderUsesCustomEndpointAndModel) {
+    g_config.ai.providerType = Config::kProviderCustom;
+    g_config.ai.customEndpoint = "https://api.example.com/v1/chat/completions";
+    g_config.ai.customModel = "custom-model";
+    EXPECT_EQ(Endpoint(), "https://api.example.com/v1/chat/completions");
+    EXPECT_EQ(Model(), "custom-model");
+}
+
+#pragma mark - Chat reply routing (the production chooser in ai_mcp_bridge.cpp)
+
+struct ChatReplyCase {
+    bool hasText;
+    bool failed;
     bool mcpHandles;
-    HandlerResult expected;
+    AIChatReply expected;
+    bool expectMCPTried;
 };
 
-static HandlerResult simulateHandler(const HandlerTestCase& tc) {
-    if (tc.hasResponse && !tc.hasError) {
-        return HandlerResult::LLMResponse;
-    }
-    if (tc.mcpHandles) {
-        return HandlerResult::MCPResponse;
-    }
-    if (tc.hasResponse) {
-        return HandlerResult::LLMError;
-    }
-    return HandlerResult::Fallback;
+void PrintTo(const ChatReplyCase& c, std::ostream* os) {
+    *os << "hasText=" << c.hasText << " failed=" << c.failed << " mcpHandles=" << c.mcpHandles;
 }
 
-class AIHandlerTest : public ::testing::TestWithParam<HandlerTestCase> {};
+class AIChatReplyTest : public ::testing::TestWithParam<ChatReplyCase> {};
 
-TEST_P(AIHandlerTest, RoutesCorrectly) {
+TEST_P(AIChatReplyTest, RoutesReplyAndTriesMCPOnlyWhenTheLLMReplyIsUnusable) {
     const auto& p = GetParam();
-    EXPECT_EQ(simulateHandler(p), p.expected);
+    int mcpCalls = 0;
+    const AIChatReply got = AI_ChooseChatReply({.hasText = p.hasText, .failed = p.failed}, [&] {
+        ++mcpCalls;
+        return p.mcpHandles;
+    });
+    EXPECT_EQ(got, p.expected);
+    EXPECT_EQ(mcpCalls, p.expectMCPTried ? 1 : 0);
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    HandlerScenarios, AIHandlerTest,
+    ChatReplies, AIChatReplyTest,
     ::testing::Values(
-        // Successful LLM response
-        HandlerTestCase{true, false, false, HandlerResult::LLMResponse},
-        // MCP command handles when LLM fails with error
-        HandlerTestCase{true, true, true, HandlerResult::MCPResponse},
-        // MCP command handles when LLM returns nothing
-        HandlerTestCase{false, true, true, HandlerResult::MCPResponse},
-        HandlerTestCase{false, false, true, HandlerResult::MCPResponse},
-        // LLM error shown when MCP can't handle (THE FIX)
-        HandlerTestCase{true, true, false, HandlerResult::LLMError},
-        // Fallback when no response at all and MCP can't handle
-        HandlerTestCase{false, true, false, HandlerResult::Fallback},
-        HandlerTestCase{false, false, false, HandlerResult::Fallback}
+        // A usable LLM reply is shown and MCP is never consulted.
+        ChatReplyCase{true, false, true, AIChatReply::LLMResponse, false},
+        ChatReplyCase{true, false, false, AIChatReply::LLMResponse, false},
+        // An MCP command answers when the LLM failed or said nothing.
+        ChatReplyCase{true, true, true, AIChatReply::MCPResponse, true},
+        ChatReplyCase{false, true, true, AIChatReply::MCPResponse, true},
+        ChatReplyCase{false, false, true, AIChatReply::MCPResponse, true},
+        // The LLM's error text is shown when MCP cannot handle the message.
+        ChatReplyCase{true, true, false, AIChatReply::LLMError, true},
+        // Nothing to show: the canned fallback.
+        ChatReplyCase{false, true, false, AIChatReply::Fallback, true},
+        ChatReplyCase{false, false, false, AIChatReply::Fallback, true}
     )
 );
 

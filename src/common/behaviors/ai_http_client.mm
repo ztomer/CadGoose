@@ -8,32 +8,37 @@
 #import "ai_prompt_builder.h"
 #import "ai_think_block_stripper.h"
 #import "ai_local_llm_adapter.h"
+#include "ai_provider_route.h"
 
 static constexpr int kAIChatHttpTimeout = 30;
 
-struct AIProviderConfig {
-    NSString* endpoint;
-    NSString* model;
-    int port;
-};
+static std::string Localhost(int port, const char* path) {
+    return "http://localhost:" + std::to_string(port) + path;
+}
 
-static AIProviderConfig GetProviderConfig() {
-    switch (g_config.ai.providerType) {
-        case 0: return {@"local://coreml/foundation", @"foundation", 0};
-        case 1: return {[NSString stringWithFormat:@"http://localhost:%d/v1/chat/completions", g_config.ai.osaurusPort], [NSString stringWithUTF8String:g_config.ai.osaurusModel.c_str()], g_config.ai.osaurusPort};
-        case 2: return {[NSString stringWithFormat:@"http://localhost:%d/v1/chat/completions", g_config.ai.ollamaPort], [NSString stringWithUTF8String:g_config.ai.ollamaModel.c_str()], g_config.ai.ollamaPort};
-        case 3: return {[NSString stringWithUTF8String:g_config.ai.customEndpoint.c_str()], [NSString stringWithUTF8String:g_config.ai.customModel.c_str()], 0};
-        default: return {[NSString stringWithUTF8String:Config::kDefaultChatEndpoint], @"foundation", 0};
+AIProviderRoute ResolveAIProviderRoute(const Config::AIConfig& ai) {
+    switch (ai.providerType) {
+        case Config::kProviderFoundation:
+            return {"local://coreml/foundation", Config::kDefaultModelsEndpoint, "foundation", 0};
+        case Config::kProviderOsaurus:
+            return {Localhost(ai.osaurusPort, "/v1/chat/completions"),
+                    Localhost(ai.osaurusPort, "/v1/models"), ai.osaurusModel, ai.osaurusPort};
+        case Config::kProviderOllama:
+            return {Localhost(ai.ollamaPort, "/v1/chat/completions"),
+                    Localhost(ai.ollamaPort, "/api/tags"), ai.ollamaModel, ai.ollamaPort};
+        case Config::kProviderCustom:
+            return {ai.customEndpoint, ai.customEndpoint, ai.customModel, 0};
+        default:
+            return {Config::kDefaultChatEndpoint, Config::kDefaultModelsEndpoint, "foundation", 0};
     }
 }
 
+static NSString* ToNS(const std::string& s) {
+    return [NSString stringWithUTF8String:s.c_str()];
+}
+
 static NSString* GetModelsEndpoint() {
-    switch (g_config.ai.providerType) {
-        case 1: return [NSString stringWithFormat:@"http://localhost:%d/v1/models", g_config.ai.osaurusPort];
-        case 2: return [NSString stringWithFormat:@"http://localhost:%d/api/tags", g_config.ai.ollamaPort];
-        case 3: return [NSString stringWithUTF8String:g_config.ai.customEndpoint.c_str()];
-        default: return [NSString stringWithUTF8String:Config::kDefaultModelsEndpoint];
-    }
+    return ToNS(ResolveAIProviderRoute(g_config.ai).modelsEndpoint);
 }
 
 @interface AIHTTPClient : NSObject
@@ -61,11 +66,11 @@ static NSString* GetModelsEndpoint() {
 }
 
 - (NSString*)currentEndpoint {
-    return GetProviderConfig().endpoint;
+    return ToNS(ResolveAIProviderRoute(g_config.ai).chatEndpoint);
 }
 
 - (NSString*)currentModel {
-    return GetProviderConfig().model;
+    return ToNS(ResolveAIProviderRoute(g_config.ai).model);
 }
 
 - (const BuiltinProfile*)currentProfile {
@@ -106,7 +111,7 @@ static NSString* GetModelsEndpoint() {
 }
 
 - (void)completeChatWithTurn:(int)turn completion:(void(^)(NSString*, NSError*))completion onDone:(void(^)(BOOL needsAnotherTurn))onDone {
-    if (g_config.ai.providerType == 0) {
+    if (g_config.ai.providerType == Config::kProviderFoundation) {
         completeWithLocalLLM(self.history, g_config.ai.evilLevel, ^(NSString* resp, NSError* err) {
             if (resp && !err) [self addToHistory:@{@"role": @"assistant", @"content": resp}];
             if (completion) completion(resp, err);
@@ -124,9 +129,11 @@ static NSString* GetModelsEndpoint() {
         return;
     }
 
-    AIProviderConfig cfg = GetProviderConfig();
+    const AIProviderRoute route = ResolveAIProviderRoute(g_config.ai);
+    NSString* endpoint = ToNS(route.chatEndpoint);
+    NSString* model = ToNS(route.model);
     const BuiltinProfile* profile = [self currentProfile];
-    NSURL* url = [NSURL URLWithString:cfg.endpoint];
+    NSURL* url = [NSURL URLWithString:endpoint];
     if (!url) {
         if (completion) completion(@"HONK! Can't reach the brain.", nil);
         if (onDone) onDone(NO);
@@ -145,7 +152,7 @@ static NSString* GetModelsEndpoint() {
     NSArray* messagesWithSystem = [@[@{@"role": @"system", @"content": sysPrompt}] arrayByAddingObjectsFromArray:self.history];
 
     NSMutableDictionary* body = [NSMutableDictionary dictionaryWithDictionary:@{
-        @"model": cfg.model,
+        @"model": model,
         @"messages": messagesWithSystem,
         @"max_tokens": @(profile->maxTokens),
         @"temperature": @(profile->temperature)
@@ -173,7 +180,7 @@ static NSString* GetModelsEndpoint() {
     [request setHTTPBody:jsonData];
 
     fprintf(stderr, "[AI] POST %s model=%s temp=%.1f max_tokens=%d turn=%d%s\n",
-            cfg.endpoint.UTF8String, cfg.model.UTF8String, profile->temperature, profile->maxTokens, turn,
+            route.chatEndpoint.c_str(), route.model.c_str(), profile->temperature, profile->maxTokens, turn,
             (turn == 0 && g_config.ai.enableMCP) ? " tools=on" : "");
 
     NSURLSession* session = [NSURLSession sharedSession];
@@ -325,7 +332,7 @@ static NSString* GetModelsEndpoint() {
 }
 
 - (void)checkConnectionWithCompletion:(void(^)(BOOL connected, NSString* message))completion {
-    if (g_config.ai.providerType == 0) {
+    if (g_config.ai.providerType == Config::kProviderFoundation) {
         // checkLocalLLMConnection only invokes the completion; it doesn't touch
         // self.connected. Set it here so the chat status dot reflects the local
         // (Foundation/CoreML) backend state instead of staying stuck red.

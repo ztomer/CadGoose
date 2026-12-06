@@ -329,23 +329,25 @@ static constexpr float kChatFontSize = 13.0f;
             if (!strong) return;
             auto* s = BehaviorStateManager::Instance().GetOrCreate<AIState>(0, "ai");
             s->awaitingResponse = false;
-            if (response && response.length > 0 && !error) {
-                [strong appendResponse:response];
-            } else {
-                std::string cmdResponse;
-                std::string msgStr([message UTF8String]);
-                if (AI_TryMCPCommand(msgStr, cmdResponse)) {
-                    NSString* mcpResponse = [NSString stringWithUTF8String:cmdResponse.c_str()];
-                    [strong appendResponse:mcpResponse];
+            std::string cmdResponse;
+            std::string msgStr([message UTF8String]);
+            const AIChatOutcome outcome{.hasText = response.length > 0, .failed = error != nil};
+            switch (AI_ChooseChatReply(outcome, [&] { return AI_TryMCPCommand(msgStr, cmdResponse); })) {
+                case AIChatReply::LLMResponse:
+                    [strong appendResponse:response];
+                    break;
+                case AIChatReply::MCPResponse:
+                    [strong appendResponse:[NSString stringWithUTF8String:cmdResponse.c_str()]];
                     fprintf(stderr, "[AI] Handled as MCP command: %s\n", msgStr.c_str());
-                } else if (response && response.length > 0) {
+                    break;
+                case AIChatReply::LLMError:
                     [strong appendResponse:response];
                     fprintf(stderr, "[AI] LLM error displayed: %s\n", response.UTF8String);
-                } else {
-                    NSString* fallback = s_applyStalinMode(s_fallbackResponseForMessage(message, strong.gooseName), strong.gooseName);
-                    [strong appendResponse:fallback];
+                    break;
+                case AIChatReply::Fallback:
+                    [strong appendResponse:s_applyStalinMode(s_fallbackResponseForMessage(message, strong.gooseName), strong.gooseName)];
                     fprintf(stderr, "[AI] Using fallback response\n");
-                }
+                    break;
             }
             [strong.spinner stopAnimation:nil];
             strong.spinner.hidden = YES;
