@@ -49,13 +49,37 @@ FAKE
     # The build is `cmake --build` (Ninja, CGS.MAKESTALE): configure passes, the build
     # exits FAKE_MAKE_RC.
     printf '#!/bin/sh\n[ "$1" = --build ] && exit "${FAKE_MAKE_RC:-0}"\nexit 0\n' > "$dir/bin/cmake"
-    printf '#!/bin/sh\nexit 0\n' > "$dir/bin/pkill"
+    # pkill kills nothing; it marks that the old app was "killed", so the one settle that
+    # waits for it to go (the sleep after it, before the launch) knows there is nothing to wait for.
+    printf '#!/bin/sh\necho pending > "$FAKE_LOG.killed"\nexit 0\n' > "$dir/bin/pkill"
     # The script's settles (1 + 2 + 3 s) and its 1 s socket poll are real time on the desktop
-    # and nothing on fakes: at a fifth they cost each case ~1 s, not ~6 (CIP.CADGOOSE: the step
-    # took 16.5 s of 0.3 cpu-s). Logged, so a settle that stops coming through here is seen.
+    # and nothing on fakes. A fifth of real time still cost the test ~2.8 s of its ~4.3 s
+    # (CG.TAUDTRAILREADY), and any smaller divisor races the fake app's bind under load. So
+    # this sleep waits on readiness, never on the clock: it returns at once when the fake
+    # socket is up, before the old app is killed, and for the settle right after the kill;
+    # otherwise (the socket poll after the launch) it waits for the socket to appear, for at
+    # most the second the script itself would sleep. Logged twice: `sleep N` so a settle that
+    # stops coming through here is seen, `settle N: WHY` so a timed return is.
     cat > "$dir/bin/sleep" <<'FAKE'
+#!/bin/bash
 echo "sleep $1" >> "$FAKE_LOG"
-exec /bin/sleep "$(awk -v s="$1" 'BEGIN { print s / 5 }')"
+if [ -S "$FAKE_SOCK" ]; then
+    why="socket up"
+elif [ ! -f "$FAKE_LOG.killed" ]; then
+    why="before the old app is killed"
+elif [ "$(cat "$FAKE_LOG.killed")" = pending ]; then
+    echo settled > "$FAKE_LOG.killed"
+    why="nothing was killed"
+else
+    why="the socket did not appear"
+    tries="$(awk -v s="$1" 'BEGIN { print int(s * 100) }')"
+    while [ "$tries" -gt 0 ]; do
+        if [ -S "$FAKE_SOCK" ]; then why="on the socket"; break; fi
+        /bin/sleep 0.01   # time-ok: the socket poll's step, bounded by the script's own second
+        tries=$((tries - 1))
+    done
+fi
+echo "settle $1: $why" >> "$FAKE_LOG"
 FAKE
     cat > "$dir/root/build/CadGoose" <<'FAKE'
 #!/usr/bin/env bash
@@ -87,6 +111,9 @@ run_case() {
     grep -qx "restore FakeAppOne" "$dir/log" || problems+=("FakeAppOne never restored")
     grep -qx "restore FakeAppTwo" "$dir/log" || problems+=("FakeAppTwo never restored")
     grep -qx "sleep 1" "$dir/log" || problems+=("the settles bypassed the fake sleep (real time)")
+    # Every settle returned on a readiness fact, none on the clock (CG.TAUDTRAILREADY).
+    [ "$(grep -c '^sleep ' "$dir/log")" -eq "$(grep -c '^settle [0-9.]*: ' "$dir/log")" ] \
+        || problems+=("a settle slept on the clock instead of returning on readiness")
     if [ "${#problems[@]}" -eq 0 ]; then
         echo "✓ $name"
     else
