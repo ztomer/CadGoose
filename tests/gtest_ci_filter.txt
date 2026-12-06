@@ -10,10 +10,6 @@
 # verified 2026-10-17, so keep it to one line to keep one meaning).
 #
 # One reason per remaining exclusion:
-# - LocalLLMTest* — real-thread timing (download/loading state machine);
-#   excluded pre-2026-02 before the flatten, not audited by G0.2. It passes
-#   locally (3x8, --gtest_shuffle --gtest_repeat=3, 2026-10-17) — un-exclude
-#   with its own measured proof, not piggybacked on this item.
 # - AccessibilityGUITest* — drives the RUNNING CadGoose app over the
 #   Accessibility API (gui_accessibility_fixture.h needs a live GUI session
 #   with AX permission); nothing to drive headless.
@@ -21,4 +17,4 @@
 #   the running app's GooseView); fails without an AX-permission GUI.
 # - WindowTrailTest* — drives a real NSWindow/window-server cycle and
 #   crashes headless (Tests.cmake note); run locally on a display machine.
--LocalLLMTest*:AccessibilityGUITest*:DraggingIntegration*:WindowTrailTest*
+-AccessibilityGUITest*:DraggingIntegration*:WindowTrailTest*

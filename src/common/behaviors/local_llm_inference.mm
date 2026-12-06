@@ -1,6 +1,7 @@
 // local_llm_inference.mm
 // Sampling, input creation, generation, and download for local CoreML LLM
 #include "local_llm.h"
+#include "local_llm_testing.h"
 #include "log.h"
 #include "config.h"
 
@@ -21,8 +22,8 @@ static constexpr int kMaxGen = 48;
 static constexpr int kEOS = 2;
 static constexpr int kTopK = 40;
 static constexpr float kLogitFloor = -1e30f;
-static constexpr int kLLMLoadWaitMs = 30000;
-static constexpr int kLLMLoadPollIntervalUs = 100000; // 100ms
+// Longest a Generate call waits for a Loading model to resolve.
+static constexpr std::chrono::milliseconds kLLMLoadDeadline{30000};
 
 static std::queue<std::string> s_resultQueue;
 static std::mutex s_queueMutex;
@@ -160,23 +161,36 @@ static id CreateInputProvider(const std::vector<int>& tokens) {
     return nil;
 }
 
+// Ends a generation: clears the busy flag, THEN calls back outside the lock,
+// so a callback may start the next generation.
+static void FinishGeneration(const std::function<void(const std::string&)>& callback,
+                             const std::string& result) {
+    {
+        std::lock_guard<std::mutex> lock(s_genMutex);
+        s_generating = false;
+    }
+    if (callback) callback(result);
+}
+
 void LocalLLM_Generate(const std::string& prompt, float temperature,
                        std::function<void(const std::string&)> callback) {
     {
-        std::lock_guard<std::mutex> lock(s_genMutex);
+        std::unique_lock<std::mutex> lock(s_genMutex);
         if (s_generating) {
+            lock.unlock();
             if (callback) callback("");
             return;
         }
         s_generating = true;
     }
 
+    auto seams = LocalLLM_Seams();
     // Use FoundationModels backend if available (macOS 26+)
-    if (FoundationLLM_IsAvailable()) {
+    if (seams->foundationAvailable()) {
         CG_DEBUG("LOCAL_LLM", "Using FoundationModels for generation");
 
         auto* wrapper = new std::function<void(const std::string&)>(callback);
-        FoundationLLM_Generate(prompt.c_str(), temperature,
+        seams->foundationGenerate(prompt.c_str(), temperature,
             [](const char* result, void* ctx) {
                 auto* cb = static_cast<std::function<void(const std::string&)>*>(ctx);
                 if (*cb) (*cb)(result ? result : "");
@@ -191,29 +205,22 @@ void LocalLLM_Generate(const std::string& prompt, float temperature,
 
     if (!LocalLLM_IsReady()) {
         LocalLLM_Init();
-        // Wait for model to load (max 30 seconds)
-        int waitMs = 0;
-        while (!LocalLLM_IsReady() && waitMs < kLLMLoadWaitMs) {
-            usleep(kLLMLoadPollIntervalUs); // 100ms
-            waitMs += 100;
-        }
+        // Wait while the model loads; a load that resolves to Unavailable or
+        // Error ends the wait at once (it used to poll the full 30 s).
+        LocalLLM_AwaitLoad(kLLMLoadDeadline);
         if (!LocalLLM_IsReady()) {
-            std::lock_guard<std::mutex> lock(s_genMutex);
-            s_generating = false;
-            if (callback) callback("");
+            FinishGeneration(callback, "");
             return;
         }
     }
 
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
+    seams->runInBackground(DISPATCH_QUEUE_PRIORITY_LOW, [prompt, temperature, callback] {
         @autoreleasepool {
             NSDate* start = [NSDate date];
 
             std::vector<int> tokens = LocalLLM_EncodeText(prompt);
             if (tokens.empty()) {
-                std::lock_guard<std::mutex> lock(s_genMutex);
-                s_generating = false;
-                if (callback) callback("");
+                FinishGeneration(callback, "");
                 return;
             }
 
@@ -264,16 +271,14 @@ void LocalLLM_Generate(const std::string& prompt, float temperature,
             CG_DEBUG("LOCAL_LLM", "Generated %zu tok (%.1fs): %s",
                    generated.size(), elapsed, result.c_str());
 
-            std::lock_guard<std::mutex> lock(s_genMutex);
-            s_generating = false;
-            if (callback) callback(result);
+            FinishGeneration(callback, result);
         }
     });
 }
 
 void LocalLLM_DownloadModel(const std::string& url,
                             std::function<void(bool success, const std::string& path)> callback) {
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_BACKGROUND, 0), ^{
+    LocalLLM_Seams()->runInBackground(DISPATCH_QUEUE_PRIORITY_BACKGROUND, [url, callback] {
         @autoreleasepool {
             NSString* nsUrl = [NSString stringWithUTF8String:url.c_str()];
             NSURL* downloadURL = [NSURL URLWithString:nsUrl];

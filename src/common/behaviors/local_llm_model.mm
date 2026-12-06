@@ -1,17 +1,26 @@
 // local_llm_model.mm
 // Model discovery and loading for local CoreML LLM
 #include "local_llm.h"
+#include "local_llm_testing.h"
 #include "log.h"
 #include "config.h"
 
 #import <CoreML/CoreML.h>
 #import <Foundation/Foundation.h>
 
+#include <condition_variable>
+#include <cstdint>
 #include <mutex>
 
 static MLModel* s_model = nil;
 static LocalLLMState s_state = LocalLLMState::Unavailable;
 static std::mutex s_stateMutex;
+// Signalled on every state write: LocalLLM_AwaitLoad waits on it.
+static std::condition_variable s_stateCv;
+// Bumped by every load start and every Shutdown. A load job commits its result
+// only while the epoch is still the one it started under, so a Shutdown (or a
+// newer load) during Loading is never undone by the job finishing later.
+static uint64_t s_epoch = 0;
 
 extern void LocalLLM_LoadTokenizer(NSString* baseDir);
 
@@ -159,67 +168,161 @@ static NSString* FindModelAsset(const std::string& modelPath, const std::vector<
     return nil;
 }
 
-void LocalLLM_Init() {
+// --- Seams (local_llm_testing.h) ---
+
+static std::mutex s_seamMutex;
+static std::shared_ptr<const LocalLLMSeams> s_seams;
+
+static LocalLLMSeams DefaultSeams() {
+    LocalLLMSeams d;
+    d.foundationAvailable = [] { return FoundationLLM_IsAvailable() != 0; };
+    d.foundationGenerate = [](const char* prompt, float temperature,
+                              FoundationLLM_Callback callback, void* context) {
+        FoundationLLM_Generate(prompt, temperature, callback, context);
+    };
+    d.runInBackground = [](long priority, std::function<void()> job) {
+        auto shared = std::make_shared<std::function<void()>>(std::move(job));
+        dispatch_async(dispatch_get_global_queue(priority, 0), ^{ (*shared)(); });
+    };
+    d.findModel = [](const std::string& modelPath, const std::vector<std::string>& searchPaths) {
+        NSString* found = FindModelAsset(modelPath, searchPaths);
+        return found ? std::string(found.UTF8String) : std::string();
+    };
+    d.onLoadWait = [] {};
+    return d;
+}
+
+void LocalLLM_SetSeamsForTest(const LocalLLMSeams& seams) {
+    LocalLLMSeams merged = DefaultSeams();
+    if (seams.foundationAvailable) merged.foundationAvailable = seams.foundationAvailable;
+    if (seams.foundationGenerate) merged.foundationGenerate = seams.foundationGenerate;
+    if (seams.runInBackground) merged.runInBackground = seams.runInBackground;
+    if (seams.findModel) merged.findModel = seams.findModel;
+    if (seams.onLoadWait) merged.onLoadWait = seams.onLoadWait;
+    std::lock_guard<std::mutex> lock(s_seamMutex);
+    s_seams = std::make_shared<const LocalLLMSeams>(std::move(merged));
+}
+
+void LocalLLM_ResetSeamsForTest() {
+    std::lock_guard<std::mutex> lock(s_seamMutex);
+    s_seams = std::make_shared<const LocalLLMSeams>(DefaultSeams());
+}
+
+std::shared_ptr<const LocalLLMSeams> LocalLLM_Seams() {
+    std::lock_guard<std::mutex> lock(s_seamMutex);
+    if (!s_seams) s_seams = std::make_shared<const LocalLLMSeams>(DefaultSeams());
+    return s_seams;
+}
+
+// --- State machine ---
+
+static void SetStateLocked(LocalLLMState state) {
+    s_state = state;
+    s_stateCv.notify_all();
+}
+
+// Commits a load job's outcome unless a Shutdown or a newer load superseded it.
+static bool CommitLoad(uint64_t epoch, LocalLLMState state, MLModel* model) {
     std::lock_guard<std::mutex> lock(s_stateMutex);
-    if (s_state == LocalLLMState::Loading || s_state == LocalLLMState::Ready) return;
-    s_state = LocalLLMState::Loading;
+    if (s_epoch != epoch) return false;
+    s_model = model;
+    SetStateLocked(state);
+    return true;
+}
 
-    // Snapshot config values on the calling thread (may be background)
-    // before passing to FindModelAsset, since g_config is not atomic.
-    std::string modelPathSnapshot = g_config.ai.localLlmModelPath;
-    std::vector<std::string> searchPathsSnapshot = g_config.ai.localLlmSearchPaths;
+static bool LoadSuperseded(uint64_t epoch) {
+    std::lock_guard<std::mutex> lock(s_stateMutex);
+    return s_epoch != epoch;
+}
 
-    // Check for FoundationModels first (macOS 26+)
-    if (FoundationLLM_IsAvailable()) {
-        CG_DEBUG("LOCAL_LLM", "Using FoundationModels backend (macOS 26+)");
-        s_state = LocalLLMState::Ready;
-        CG_DEBUG("LOCAL_LLM", "Ready (FoundationModels)");
-        return;
-    }
-
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
-        @autoreleasepool {
-            NSString* modelPath = FindModelAsset(modelPathSnapshot, searchPathsSnapshot);
-            if (!modelPath) {
-                CG_ERROR("LOCAL_LLM", "No CoreML model found");
-                { std::lock_guard<std::mutex> lock(s_stateMutex); s_state = LocalLLMState::Unavailable; }
-                return;
-            }
-
-            NSError* err = nil;
-            MLModelConfiguration* config = [[MLModelConfiguration alloc] init];
-            config.computeUnits = MLComputeUnitsAll;
-
-            MLModel* model = [MLModel modelWithContentsOfURL:[NSURL fileURLWithPath:modelPath]
-                                               configuration:config
-                                                       error:&err];
-            if (!model) {
-                CG_ERROR("LOCAL_LLM", "Failed: %s", err.localizedDescription.UTF8String);
-                { std::lock_guard<std::mutex> lock(s_stateMutex); s_state = LocalLLMState::Error; }
-                return;
-            }
-
-            s_model = model;
-
-            MLModelDescription* desc = s_model.modelDescription;
-            NSString* modelDesc = (NSString*)desc.metadata[MLModelDescriptionKey];
-            CG_DEBUG("LOCAL_LLM", "Model: %s", modelDesc.UTF8String);
-            for (NSString* name in desc.inputDescriptionsByName) {
-                MLFeatureDescription* fd = desc.inputDescriptionsByName[name];
-                CG_DEBUG("LOCAL_LLM", "  Input: %s (type=%d)", name.UTF8String, (int)fd.type);
-            }
-            for (NSString* name in desc.outputDescriptionsByName) {
-                MLFeatureDescription* fd = desc.outputDescriptionsByName[name];
-                CG_DEBUG("LOCAL_LLM", "  Output: %s (type=%d)", name.UTF8String, (int)fd.type);
-            }
-
-            NSString* modelDir = [modelPath stringByDeletingLastPathComponent];
-            LocalLLM_LoadTokenizer(modelDir);
-
-            { std::lock_guard<std::mutex> lock(s_stateMutex); s_state = LocalLLMState::Ready; }
-            CG_DEBUG("LOCAL_LLM", "Ready");
+static void LoadModelJob(uint64_t epoch, const std::string& modelPathSnapshot,
+                         const std::vector<std::string>& searchPathsSnapshot,
+                         const std::shared_ptr<const LocalLLMSeams>& seams) {
+    @autoreleasepool {
+        const std::string found = seams->findModel(modelPathSnapshot, searchPathsSnapshot);
+        if (found.empty()) {
+            CG_ERROR("LOCAL_LLM", "No CoreML model found");
+            CommitLoad(epoch, LocalLLMState::Unavailable, nil);
+            return;
         }
-    });
+        if (LoadSuperseded(epoch)) return;
+        NSString* modelPath = [NSString stringWithUTF8String:found.c_str()];
+
+        NSError* err = nil;
+        MLModelConfiguration* config = [[MLModelConfiguration alloc] init];
+        config.computeUnits = MLComputeUnitsAll;
+
+        MLModel* model = [MLModel modelWithContentsOfURL:[NSURL fileURLWithPath:modelPath]
+                                           configuration:config
+                                                   error:&err];
+        if (!model) {
+            CG_ERROR("LOCAL_LLM", "Failed: %s", err.localizedDescription.UTF8String);
+            CommitLoad(epoch, LocalLLMState::Error, nil);
+            return;
+        }
+
+        MLModelDescription* desc = model.modelDescription;
+        NSString* modelDesc = (NSString*)desc.metadata[MLModelDescriptionKey];
+        CG_DEBUG("LOCAL_LLM", "Model: %s", modelDesc.UTF8String);
+        for (NSString* name in desc.inputDescriptionsByName) {
+            MLFeatureDescription* fd = desc.inputDescriptionsByName[name];
+            CG_DEBUG("LOCAL_LLM", "  Input: %s (type=%d)", name.UTF8String, (int)fd.type);
+        }
+        for (NSString* name in desc.outputDescriptionsByName) {
+            MLFeatureDescription* fd = desc.outputDescriptionsByName[name];
+            CG_DEBUG("LOCAL_LLM", "  Output: %s (type=%d)", name.UTF8String, (int)fd.type);
+        }
+
+        if (LoadSuperseded(epoch)) return;
+        LocalLLM_LoadTokenizer([modelPath stringByDeletingLastPathComponent]);
+
+        if (CommitLoad(epoch, LocalLLMState::Ready, model)) CG_DEBUG("LOCAL_LLM", "Ready");
+    }
+}
+
+static bool LoadInFlightOrDone() {
+    std::lock_guard<std::mutex> lock(s_stateMutex);
+    return s_state == LocalLLMState::Loading || s_state == LocalLLMState::Ready;
+}
+
+void LocalLLM_Init() {
+    if (LoadInFlightOrDone()) return;
+    auto seams = LocalLLM_Seams();
+    // The FoundationModels probe is system IPC: never under the state lock.
+    const bool foundation = seams->foundationAvailable();
+
+    uint64_t epoch = 0;
+    std::string modelPathSnapshot;
+    std::vector<std::string> searchPathsSnapshot;
+    {
+        std::lock_guard<std::mutex> lock(s_stateMutex);
+        if (s_state == LocalLLMState::Loading || s_state == LocalLLMState::Ready) return;
+        epoch = ++s_epoch;
+        if (foundation) {
+            CG_DEBUG("LOCAL_LLM", "Ready (FoundationModels backend, macOS 26+)");
+            SetStateLocked(LocalLLMState::Ready);
+            return;
+        }
+        SetStateLocked(LocalLLMState::Loading);
+        // Snapshot config values on the calling thread (may be background)
+        // before passing to the model search, since g_config is not atomic.
+        modelPathSnapshot = g_config.ai.localLlmModelPath;
+        searchPathsSnapshot = g_config.ai.localLlmSearchPaths;
+    }
+    // Dispatched outside the lock: an executor that runs the job inline (a
+    // test's) must be able to take the lock.
+    seams->runInBackground(DISPATCH_QUEUE_PRIORITY_LOW,
+        [epoch, modelPathSnapshot, searchPathsSnapshot, seams] {
+            LoadModelJob(epoch, modelPathSnapshot, searchPathsSnapshot, seams);
+        });
+}
+
+LocalLLMState LocalLLM_AwaitLoad(std::chrono::milliseconds deadline) {
+    auto seams = LocalLLM_Seams();
+    std::unique_lock<std::mutex> lock(s_stateMutex);
+    if (s_state == LocalLLMState::Loading) seams->onLoadWait();
+    s_stateCv.wait_for(lock, deadline, [] { return s_state != LocalLLMState::Loading; });
+    return s_state;
 }
 
 LocalLLMState LocalLLM_GetState() {
@@ -239,7 +342,8 @@ bool LocalLLM_IsReady() {
 
 void LocalLLM_Shutdown() {
     std::lock_guard<std::mutex> lock(s_stateMutex);
+    ++s_epoch;  // an in-flight load job may no longer commit
     s_model = nil;
-    s_state = LocalLLMState::Unavailable;
+    SetStateLocked(LocalLLMState::Unavailable);
     LocalLLM_ClearTokenizer();
 }

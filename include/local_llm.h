@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <string>
 #include <functional>
 #include <vector>
@@ -25,6 +26,9 @@ std::string LocalLLM_Dequeue();
 void LocalLLM_DownloadModel(const std::string& url,
                             std::function<void(bool success, const std::string& path)> callback);
 void LocalLLM_Shutdown();
+// Blocks until a Loading state resolves (Ready, Unavailable or Error), at most
+// `deadline`, and returns the state. Returns at once when nothing is loading.
+LocalLLMState LocalLLM_AwaitLoad(std::chrono::milliseconds deadline);
 
 // Internal API (exposed for module splitting)
 #ifdef __OBJC__
