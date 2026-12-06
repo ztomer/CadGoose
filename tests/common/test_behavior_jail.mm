@@ -53,8 +53,8 @@ protected:
         PlatformInputMock_Reset();
     }
 
-    int oKeyCode() const { return KeyNameToKeyCode(g_config.behaviors.jail.hotkeyO); }
-    int pKeyCode() const { return KeyNameToKeyCode(g_config.behaviors.jail.hotkeyP); }
+    int oKeyCode() const { return KeyNameToKeyCode(ConfigString_Get(g_config.behaviors.jail.hotkeyO)); }
+    int pKeyCode() const { return KeyNameToKeyCode(ConfigString_Get(g_config.behaviors.jail.hotkeyP)); }
 
     Goose* goose;
     BehaviorContext ctx{};

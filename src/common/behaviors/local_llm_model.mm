@@ -306,7 +306,7 @@ void LocalLLM_Init() {
         SetStateLocked(LocalLLMState::Loading);
         // Snapshot config values on the calling thread (may be background)
         // before passing to the model search, since g_config is not atomic.
-        modelPathSnapshot = g_config.ai.localLlmModelPath;
+        modelPathSnapshot = ConfigString_Get(g_config.ai.localLlmModelPath);
         searchPathsSnapshot = g_config.ai.localLlmSearchPaths;
     }
     // Dispatched outside the lock: an executor that runs the job inline (a

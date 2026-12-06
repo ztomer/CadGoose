@@ -195,7 +195,7 @@ TEST_F(BehaviorBreadcrumbsTest, NoCursorProvider) {
     ASSERT_NE(b, nullptr);
     b->init(ctx);
 
-    int keyCode = KeyNameToKeyCode(g_config.behaviors.breadCrumbs.hotkey);
+    int keyCode = KeyNameToKeyCode(ConfigString_Get(g_config.behaviors.breadCrumbs.hotkey));
     PlatformInputMock_SetKeyState(keyCode, true);
 
     b->tick(goose, ctx, 0.016, 100.0);
@@ -210,7 +210,7 @@ TEST_F(BehaviorBreadcrumbsTest, CursorNoPosition) {
 
     mockCursor.set(0, 0, false);
 
-    int keyCode = KeyNameToKeyCode(g_config.behaviors.breadCrumbs.hotkey);
+    int keyCode = KeyNameToKeyCode(ConfigString_Get(g_config.behaviors.breadCrumbs.hotkey));
     PlatformInputMock_SetKeyState(keyCode, true);
 
     b->tick(goose, ctx, 0.016, 100.0);
@@ -224,7 +224,7 @@ TEST_F(BehaviorBreadcrumbsTest, KeyPressDropsFirstCrumb) {
     b->init(ctx);
 
     mockCursor.set(300, 400);
-    int keyCode = KeyNameToKeyCode(g_config.behaviors.breadCrumbs.hotkey);
+    int keyCode = KeyNameToKeyCode(ConfigString_Get(g_config.behaviors.breadCrumbs.hotkey));
     PlatformInputMock_SetKeyState(keyCode, true);
 
     b->tick(goose, ctx, 0.016, 100.0);
@@ -241,7 +241,7 @@ TEST_F(BehaviorBreadcrumbsTest, KeyHoldDragDropsAdditionalCrumbs) {
     b->init(ctx);
 
     mockCursor.set(100, 100);
-    int keyCode = KeyNameToKeyCode(g_config.behaviors.breadCrumbs.hotkey);
+    int keyCode = KeyNameToKeyCode(ConfigString_Get(g_config.behaviors.breadCrumbs.hotkey));
     PlatformInputMock_SetKeyState(keyCode, true);
 
     b->tick(goose, ctx, 0.016, 100.0);
@@ -284,7 +284,7 @@ TEST_F(BehaviorBreadcrumbsTest, EatingACrumbRetiresItsSprite) {
 
     goose->pos = {1500, 900};  // far away while the crumb is dropped
     mockCursor.set(300, 400);
-    const int keyCode = KeyNameToKeyCode(g_config.behaviors.breadCrumbs.hotkey);
+    const int keyCode = KeyNameToKeyCode(ConfigString_Get(g_config.behaviors.breadCrumbs.hotkey));
     PlatformInputMock_SetKeyState(keyCode, true);
     b->tick(goose, ctx, 0.016, 100.0);
     ASSERT_EQ(ActiveCrumbSpritesAt(300, 400), 1);
@@ -304,7 +304,7 @@ TEST_F(BehaviorBreadcrumbsTest, TheCapRetiresTheOldestCrumbsSprite) {
     g_config.behaviors.breadCrumbs.maxCrumbs = 1;
 
     goose->pos = {1500, 900};
-    const int keyCode = KeyNameToKeyCode(g_config.behaviors.breadCrumbs.hotkey);
+    const int keyCode = KeyNameToKeyCode(ConfigString_Get(g_config.behaviors.breadCrumbs.hotkey));
     PlatformInputMock_SetKeyState(keyCode, true);
     mockCursor.set(100, 100);
     b->tick(goose, ctx, 0.016, 100.0);

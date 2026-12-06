@@ -40,12 +40,12 @@ static constexpr float kDefaultMcpPort = 31072;
 }
 
 - (void)endpointChanged:(NSTextField*)sender {
-    g_config.ai.customEndpoint = std::string([sender.stringValue UTF8String]);
+    ConfigString_Set(g_config.ai.customEndpoint, std::string([sender.stringValue UTF8String]));
     Config_SaveAll();
 }
 
 - (void)customModelChanged:(NSTextField*)sender {
-    g_config.ai.customModel = std::string([sender.stringValue UTF8String]);
+    ConfigString_Set(g_config.ai.customModel, std::string([sender.stringValue UTF8String]));
     Config_SaveAll();
 }
 

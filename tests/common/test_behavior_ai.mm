@@ -338,8 +338,8 @@ TEST_F(AIHTTPClientRouteTest, OsaurusProviderUsesOsaurusPortAndModel) {
     g_config.ai.providerType = Config::kProviderOsaurus;
     g_config.ai.osaurusPort = 8080;
     g_config.ai.ollamaPort = 12345;
-    g_config.ai.osaurusModel = "osaurus-model";
-    g_config.ai.ollamaModel = "ollama-model";
+    ConfigString_Set(g_config.ai.osaurusModel, "osaurus-model");
+    ConfigString_Set(g_config.ai.ollamaModel, "ollama-model");
     EXPECT_EQ(Endpoint(), "http://localhost:8080/v1/chat/completions");
     EXPECT_EQ(Model(), "osaurus-model");
 }
@@ -348,16 +348,16 @@ TEST_F(AIHTTPClientRouteTest, OllamaProviderUsesOllamaPortAndModel) {
     g_config.ai.providerType = Config::kProviderOllama;
     g_config.ai.osaurusPort = 8080;
     g_config.ai.ollamaPort = 12345;
-    g_config.ai.osaurusModel = "osaurus-model";
-    g_config.ai.ollamaModel = "ollama-model";
+    ConfigString_Set(g_config.ai.osaurusModel, "osaurus-model");
+    ConfigString_Set(g_config.ai.ollamaModel, "ollama-model");
     EXPECT_EQ(Endpoint(), "http://localhost:12345/v1/chat/completions");
     EXPECT_EQ(Model(), "ollama-model");
 }
 
 TEST_F(AIHTTPClientRouteTest, CustomProviderUsesCustomEndpointAndModel) {
     g_config.ai.providerType = Config::kProviderCustom;
-    g_config.ai.customEndpoint = "https://api.example.com/v1/chat/completions";
-    g_config.ai.customModel = "custom-model";
+    ConfigString_Set(g_config.ai.customEndpoint, "https://api.example.com/v1/chat/completions");
+    ConfigString_Set(g_config.ai.customModel, "custom-model");
     EXPECT_EQ(Endpoint(), "https://api.example.com/v1/chat/completions");
     EXPECT_EQ(Model(), "custom-model");
 }

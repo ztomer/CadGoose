@@ -60,7 +60,7 @@ protected:
     }
 
     int honkerKeyCode() const {
-        return KeyNameToKeyCode(g_config.behaviors.honcker.hotkey);
+        return KeyNameToKeyCode(ConfigString_Get(g_config.behaviors.honcker.hotkey));
     }
 
     HonkSpyGoose* goose;

@@ -39,9 +39,9 @@ protected:
         PlatformInputMock_Reset();
     }
 
-    int keyOne() const { return KeyNameToKeyCode(g_config.portal.hotkey1); }
-    int keyTwo() const { return KeyNameToKeyCode(g_config.portal.hotkey2); }
-    int keyZero() const { return KeyNameToKeyCode(g_config.portal.hotkey0); }
+    int keyOne() const { return KeyNameToKeyCode(ConfigString_Get(g_config.portal.hotkey1)); }
+    int keyTwo() const { return KeyNameToKeyCode(ConfigString_Get(g_config.portal.hotkey2)); }
+    int keyZero() const { return KeyNameToKeyCode(ConfigString_Get(g_config.portal.hotkey0)); }
 
     Goose* goose;
     BehaviorContext ctx{};

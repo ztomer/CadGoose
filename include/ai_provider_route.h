@@ -3,7 +3,7 @@
 // Where a chat request goes for the configured AI provider: the one mapping
 // from Config::AIConfig::providerType (Config::ProviderType) to the chat and
 // model-list endpoints, the model name and the port. Defined in
-// src/common/behaviors/ai_http_client.mm; the chat client and the text meme
+// src/common/behaviors/ai_provider_route.cpp; the chat client and the text meme
 // generator both read it, and the tests call it rather than a copy of it.
 
 #include <string>

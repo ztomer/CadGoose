@@ -100,7 +100,7 @@
 
     // Custom endpoint URL field
     self.endpointField = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX, y, w - marginX*2, kEndpointFieldHeight)];
-    self.endpointField.stringValue = [NSString stringWithUTF8String:g_config.ai.customEndpoint.c_str()];
+    self.endpointField.stringValue = [NSString stringWithUTF8String:ConfigString_Get(g_config.ai.customEndpoint).c_str()];
     self.endpointField.placeholderString = @"http://localhost:1337/v1/chat/completions";
     self.endpointField.font = [NSFont fontWithName:@"Maple Mono" size:kLabelFontSize] ?: [NSFont systemFontOfSize:kLabelFontSize];
     self.endpointField.bezelStyle = NSTextFieldRoundedBezel;
@@ -112,7 +112,7 @@
 
     // Custom model name field
     self.customModelField = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX, y + kCustomModelFieldYOffset, w - marginX*2, kCustomModelFieldHeight)];
-    self.customModelField.stringValue = [NSString stringWithUTF8String:g_config.ai.customModel.c_str()];
+    self.customModelField.stringValue = [NSString stringWithUTF8String:ConfigString_Get(g_config.ai.customModel).c_str()];
     self.customModelField.placeholderString = @"Model name";
     self.customModelField.font = [NSFont fontWithName:@"Maple Mono" size:kLabelFontSize] ?: [NSFont systemFontOfSize:kLabelFontSize];
     self.customModelField.bezelStyle = NSTextFieldRoundedBezel;

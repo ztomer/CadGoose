@@ -12,6 +12,7 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include "ai_provider_route.h"
 #include "command_socket.h"
 #include "config.h"
 #include "config_string.h"
@@ -192,4 +193,23 @@ TEST_F(ConfigSaveRace, GetAgainstSetHotkeyThroughRegistry) {
         [](int i) { Hotkey_SetName(HotkeyId::HonckerHonk, (i & 1) ? kLongA : kLongB); },
         [&value](int) { Config_GetValueByKey("honcker_hotkey", &value, nullptr); });
     EXPECT_TRUE(value == kLongA || value == kLongB);
+}
+
+// CG.STRBARE: the AI clients resolve their route (endpoint and model, registry
+// strings) on a background thread -- the chat client's completion path, the
+// text meme generator's queue -- while the thread that applies a `set` command
+// rewrites the same strings through the registry. The route must copy them
+// under the registry string lock, or this is a data race.
+TEST_F(ConfigSaveRace, AiClientRouteReadAgainstRegistryWrite) {
+    const int savedProvider = g_config.ai.providerType;
+    g_config.ai.providerType = Config::kProviderCustom;
+    std::string model;
+    RaceOnMainAgainst(
+        [&model](int) { model = ResolveAIProviderRoute(g_config.ai).model; },
+        [](int i) { Config_SetValueByKey("custom_model", (i & 1) ? kLongA : kLongB, nullptr); });
+    g_config.ai.providerType = savedProvider;
+    std::string value;
+    ASSERT_TRUE(Config_GetValueByKey("custom_model", &value, nullptr));
+    EXPECT_TRUE(value == kLongA || value == kLongB);
+    EXPECT_FALSE(model.empty());
 }

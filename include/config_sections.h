@@ -6,6 +6,7 @@
 #define CONFIG_SECTIONS_H
 
 #include <string>
+#include "config_string.h"
 
 struct DebugConfig {
   bool toTerminal = false;
@@ -26,9 +27,9 @@ struct GeneralConfig {
   bool memesEnabled = true;
   bool canadaGooseMode = false; // deprecated, use appearanceMode
   int appearanceMode = APPEARANCE_SYSTEM;
-  std::string lightThemeRole = "Default";
-  std::string darkThemeRole = "Canadian";
-  std::string failsafeHotkey = "cmd+shift+escape";
+  ConfigString lightThemeRole{"Default"};
+  ConfigString darkThemeRole{"Canadian"};
+  ConfigString failsafeHotkey{"cmd+shift+escape"};
   std::string itemDragLogPath = "";
 };
 
@@ -332,9 +333,9 @@ struct BehaviorConfig {
     bool pomodoro = false;
   } systems;
 
-  struct HonckerConfig { std::string hotkey = "f"; float size = 40.0f; float cooldown = 0.5f; } honcker;
+  struct HonckerConfig { ConfigString hotkey{"f"}; float size = 40.0f; float cooldown = 0.5f; } honcker;
   struct DragConfig { float radius = 45.0f; } drag;
-  struct JailConfig { std::string hotkeyO = "o"; std::string hotkeyP = "p"; float size = 150.0f; } jail;
+  struct JailConfig { ConfigString hotkeyO{"o"}; ConfigString hotkeyP{"p"}; float size = 150.0f; } jail;
   struct NametagConfig { float size = 14.0f; } nametag;
   struct PresenceConfig { float interval = 1.0f; } presence;
   struct HealthConfig { float opacity = 0.8f; float maxHealth = 100.0f; float regenRate = 0.5f; float damageCooldown = 2.0f; float damageSpeedThreshold = 200.0f; float damageAmount = 5.0f; } health;
@@ -369,7 +370,7 @@ struct BehaviorConfig {
     float soccerBounce = 0.75f;
     float beachBounce = 0.65f;
   } ball;
-  struct BreadCrumbsConfig { int maxCrumbs = 50; float lifetime = 10.0f; float spawnDist = 15.0f; float size = 5.0f; std::string hotkey = "right shift"; } breadCrumbs;
+  struct BreadCrumbsConfig { int maxCrumbs = 50; float lifetime = 10.0f; float spawnDist = 15.0f; float size = 5.0f; ConfigString hotkey{"right shift"}; } breadCrumbs;
   struct HatsConfig { std::string path; float sizeX = 32.0f; float sizeY = 24.0f; float offsetX = 0.0f; float offsetY = -15.0f; } hats;
   struct InteractiveDropsConfig {
     float puddleLifetime = 30.0f;

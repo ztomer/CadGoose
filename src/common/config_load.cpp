@@ -230,7 +230,7 @@ void Config_UpdateActiveTheme() {
         return;
     }
     
-    std::string roleTheme = (mode == 1) ? g_config.general.darkThemeRole : g_config.general.lightThemeRole;
+    std::string roleTheme = ConfigString_Get((mode == 1) ? g_config.general.darkThemeRole : g_config.general.lightThemeRole);
     
     // Default fallback values if theme fails to load
     if (mode == 1) { // Dark (Canadian) fallback

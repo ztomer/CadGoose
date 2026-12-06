@@ -143,10 +143,10 @@ TEST(ConfigUpdateActiveTheme, StalinMode) {
 TEST(ConfigUpdateActiveTheme, LightModeFallback) {
     Config_Init();
     int savedMode = g_config.general.appearanceMode;
-    std::string savedTheme = g_config.general.lightThemeRole;
+    std::string savedTheme = ConfigString_Get(g_config.general.lightThemeRole);
 
     g_config.general.appearanceMode = 0;
-    g_config.general.lightThemeRole = "";
+    ConfigString_Set(g_config.general.lightThemeRole, "");
     Config_UpdateActiveTheme();
 
     EXPECT_FLOAT_EQ(g_config.color.currentBody.r, g_config.color.goose.r);
@@ -154,7 +154,7 @@ TEST(ConfigUpdateActiveTheme, LightModeFallback) {
     EXPECT_FLOAT_EQ(g_config.color.currentBeak.r, g_config.color.beak.r);
 
     g_config.general.appearanceMode = savedMode;
-    g_config.general.lightThemeRole = savedTheme;
+    ConfigString_Set(g_config.general.lightThemeRole, savedTheme);
 }
 
 TEST(ConfigThemeColors, NameSearchFallback) {
@@ -305,7 +305,7 @@ TEST(ConfigThemeColors, DefaultName) {
 TEST(ConfigUpdateActiveTheme, DarkModeWithTheme) {
     Config_Init();
     int savedMode = g_config.general.appearanceMode;
-    std::string savedTheme = g_config.general.darkThemeRole;
+    std::string savedTheme = ConfigString_Get(g_config.general.darkThemeRole);
 
     std::filesystem::path themeDir = Config_GetThemesDir();
     std::filesystem::path themeFile = themeDir / "dark_test_theme.toml";
@@ -321,7 +321,7 @@ TEST(ConfigUpdateActiveTheme, DarkModeWithTheme) {
     out.close();
 
     g_config.general.appearanceMode = 1;
-    g_config.general.darkThemeRole = "dark_test_theme";
+    ConfigString_Set(g_config.general.darkThemeRole, "dark_test_theme");
     Config_UpdateActiveTheme();
 
     EXPECT_FLOAT_EQ(g_config.color.currentBody.r, 1.0f);
@@ -331,5 +331,5 @@ TEST(ConfigUpdateActiveTheme, DarkModeWithTheme) {
 
     std::filesystem::remove(themeFile);
     g_config.general.appearanceMode = savedMode;
-    g_config.general.darkThemeRole = savedTheme;
+    ConfigString_Set(g_config.general.darkThemeRole, savedTheme);
 }

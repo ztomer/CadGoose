@@ -216,6 +216,7 @@ if(APPLE)
         src/common/world_utils.mm
         src/common/behaviors/behavior_ai.mm
         src/common/behaviors/ai_http_client.mm
+        src/common/behaviors/ai_provider_route.cpp
         src/common/behaviors/ai_model_profiles.mm
         src/common/behaviors/ai_think_block_stripper.mm
         src/common/behaviors/ai_local_llm_adapter.mm

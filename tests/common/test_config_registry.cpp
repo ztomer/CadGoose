@@ -1,9 +1,42 @@
 #include <gtest/gtest.h>
 #include <string>
 #include <chrono>
+#include <type_traits>
 #include "config.h"
 #include "toml.hpp"
 #include "../../src/common/config_helpers.h"
+
+// CG.STRBARE: a registry string has no bare read or write, only
+// ConfigString_Load/Store under a held ConfigStringLock (and Get/Set over them). These are the
+// compile errors the type promises, pinned so a convenience conversion added
+// later fails here rather than reopening the 25 unlocked call sites.
+namespace {
+template <class P>
+concept RegistersAsString = requires(P p) { ConfigOption CONFIG_STRING("S", "k", "L", p, nullptr); };
+template <class T>
+concept ReadsBare = requires(const T& t) { t.c_str(); } || std::is_convertible_v<const T&, std::string>;
+}  // namespace
+static_assert(!ReadsBare<ConfigString>);
+static_assert(!std::is_assignable_v<ConfigString&, std::string>);
+static_assert(!std::is_assignable_v<ConfigString&, const char*>);
+static_assert(RegistersAsString<ConfigString*>);
+static_assert(!RegistersAsString<std::string*>);  // CONFIG_STRING refuses a bare field
+static_assert(!RegistersAsString<void*>);
+template <class F>
+concept LoadsUnlocked = requires(const F& f) { ConfigString_Load(f); };
+static_assert(!LoadsUnlocked<ConfigString>);  // a load needs the held lock
+
+TEST(ConfigRegistry, StringFieldRoundTripsThroughTheHelpers) {
+    ConfigString field{"before"};
+    EXPECT_EQ(ConfigString_Get(field), "before");
+    ConfigString_Set(field, "after");
+    EXPECT_EQ(ConfigString_Get(field), "after");
+    ConfigString copy = field;
+    EXPECT_EQ(ConfigString_Get(copy), "after");
+    ConfigString other{"x"};
+    other = field;
+    EXPECT_EQ(ConfigString_Get(other), "after");
+}
 
 TEST(ConfigRegistry, FindOptionByKey) {
     Config_Init();

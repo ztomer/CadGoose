@@ -71,7 +71,7 @@ TEST(HonckerBehavior, ConfigPointer) {
 }
 
 TEST(HonckerBehavior, HonckerConfigDefaults) {
-    EXPECT_EQ(g_config.behaviors.honcker.hotkey, "f");
+    EXPECT_EQ(ConfigString_Get(g_config.behaviors.honcker.hotkey), "f");
     EXPECT_FLOAT_EQ(g_config.behaviors.honcker.size, 40.0f);
     EXPECT_FLOAT_EQ(g_config.behaviors.honcker.cooldown, 0.5f);
 }
@@ -124,8 +124,8 @@ TEST(JailBehavior, ConfigPointer) {
 }
 
 TEST(JailBehavior, JailConfigDefaults) {
-    EXPECT_EQ(g_config.behaviors.jail.hotkeyO, "o");
-    EXPECT_EQ(g_config.behaviors.jail.hotkeyP, "p");
+    EXPECT_EQ(ConfigString_Get(g_config.behaviors.jail.hotkeyO), "o");
+    EXPECT_EQ(ConfigString_Get(g_config.behaviors.jail.hotkeyP), "p");
     EXPECT_FLOAT_EQ(g_config.behaviors.jail.size, 150.0f);
 }
 

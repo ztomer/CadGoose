@@ -214,14 +214,14 @@ TEST_F(MCPConfigReads, MCPEdgeCase_AllDefaultHotkeysAppearInGetConfig) {
 }
 
 TEST_F(MCPConfigReads, MCPEdgeCase_SetAndGetHotkeyRoundTrip) {
-    std::string orig = g_config.behaviors.jail.hotkeyO;
+    std::string orig = ConfigString_Get(g_config.behaviors.jail.hotkeyO);
     std::string resp = MCP_CallTool("set_hotkey",
         "{\"hotkey\":\"jail_hotkey_o\",\"value\":\"cmd+shift+j\"}");
     EXPECT_NE(resp.find("ok"), std::string::npos);
-    EXPECT_EQ(g_config.behaviors.jail.hotkeyO, "cmd+shift+j");
+    EXPECT_EQ(ConfigString_Get(g_config.behaviors.jail.hotkeyO), "cmd+shift+j");
     resp = MCP_CallTool("get_config", "{}");
     EXPECT_NE(resp.find("cmd+shift+j"), std::string::npos);
-    g_config.behaviors.jail.hotkeyO = orig;
+    ConfigString_Set(g_config.behaviors.jail.hotkeyO, orig);
 }
 
 TEST(MCPEdgeCase, MismatchedToolName) {
@@ -231,12 +231,12 @@ TEST(MCPEdgeCase, MismatchedToolName) {
 }
 
 TEST(MCPEdgeCase, LargeHotkeyValue) {
-    std::string orig = g_config.behaviors.honcker.hotkey;
+    std::string orig = ConfigString_Get(g_config.behaviors.honcker.hotkey);
     std::string longKey = "ctrl+alt+cmd+shift+fn+space";
     MCP_CallTool("set_hotkey",
         "{\"hotkey\":\"honcker_hotkey\",\"value\":\"" + longKey + "\"}");
-    EXPECT_EQ(g_config.behaviors.honcker.hotkey, longKey);
-    g_config.behaviors.honcker.hotkey = orig;
+    EXPECT_EQ(ConfigString_Get(g_config.behaviors.honcker.hotkey), longKey);
+    ConfigString_Set(g_config.behaviors.honcker.hotkey, orig);
 }
 
 TEST_F(MCPConfigReads, MCPEdgeCase_GetConfigResponseStartsWithContentWrapper) {

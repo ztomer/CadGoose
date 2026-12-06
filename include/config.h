@@ -8,6 +8,7 @@
 #include <optional>
 #include <toml.hpp>
 #include "ring_buffer.h"
+#include "config_string.h"
 
 enum ConfigType { CFG_BOOL, CFG_INT, CFG_FLOAT, CFG_STRING };
 
@@ -32,8 +33,9 @@ enum ConfigType { CFG_BOOL, CFG_INT, CFG_FLOAT, CFG_STRING };
 #define CONFIG_FLOAT_EX(section, key, label, explanation, memberPtr, minVal, maxVal, stepVal, onChangeCb) \
     { section, key, "", label, explanation, CFG_FLOAT, memberPtr, minVal, maxVal, stepVal, "", onChangeCb }
 
+// Only a ConfigString registers: a std::string* or void* does not convert (CG.STRBARE).
 #define CONFIG_STRING(section, key, label, memberPtr, onChangeCb) \
-    { section, key, "", label, "", CFG_STRING, memberPtr, 0.0f, 0.0f, 0.0f, "", onChangeCb }
+    { section, key, "", label, "", CFG_STRING, ConfigString_Register(memberPtr), 0.0f, 0.0f, 0.0f, "", onChangeCb }
 
 struct ConfigOption {
   const char *section;
@@ -73,7 +75,7 @@ struct Config {
   BehaviorConfig behaviors;
 
    enum ProviderType { kProviderFoundation = 0, kProviderOsaurus = 1, kProviderOllama = 2, kProviderCustom = 3 };
-  struct PortalConfig { std::string hotkey1 = "1"; std::string hotkey2 = "2"; std::string hotkey0 = "0"; float p1Width = 80.0f; float p1Height = 80.0f; float p2Width = 80.0f; float p2Height = 80.0f; float width = 80.0f; } portal;
+  struct PortalConfig { ConfigString hotkey1{"1"}; ConfigString hotkey2{"2"}; ConfigString hotkey0{"0"}; float p1Width = 80.0f; float p1Height = 80.0f; float p2Width = 80.0f; float p2Height = 80.0f; float width = 80.0f; } portal;
   struct ModelProfile {
     std::string pattern;           // glob match on model name (e.g. "qwen*", "gemma*")
     float temperature = 0.8f;
@@ -92,10 +94,10 @@ struct Config {
     int osaurusPort = 1337;
     int ollamaPort = 11434;
     int customPort = 1337;
-    std::string osaurusModel = "foundation";
-    std::string ollamaModel = "llama3";
-    std::string customEndpoint = "http://localhost:1337/v1/chat/completions";
-    std::string customModel = "foundation";
+    ConfigString osaurusModel{"foundation"};
+    ConfigString ollamaModel{"llama3"};
+    ConfigString customEndpoint{"http://localhost:1337/v1/chat/completions"};
+    ConfigString customModel{"foundation"};
     std::string keychainService;
     float evilLevel = 0.5f;
     bool showStatusBar = true;
@@ -107,7 +109,7 @@ struct Config {
     int textMemeMaxQueue = 5;
     int chatMaxHistory = 100;
     bool localLlmEnabled = false;
-    std::string localLlmModelPath;
+    ConfigString localLlmModelPath;
     std::vector<std::string> localLlmSearchPaths; // Additional paths to search for CoreML models
   } ai;
   RingBuffer<std::string, 10> gooseNames;

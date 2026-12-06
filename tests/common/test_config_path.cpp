@@ -120,11 +120,11 @@ TEST(ConfigPath, ConfigFindOptionByKeyCaseInsensitive) {
 
 TEST(ConfigPath, SetStringConfigValue) {
     Config_Init();
-    std::string orig = g_config.behaviors.honcker.hotkey;
+    std::string orig = ConfigString_Get(g_config.behaviors.honcker.hotkey);
     bool ok = Config_SetValueByKey("honcker_hotkey", "cmd+shift+h");
     EXPECT_TRUE(ok);
-    EXPECT_EQ(g_config.behaviors.honcker.hotkey, "cmd+shift+h");
-    g_config.behaviors.honcker.hotkey = orig;
+    EXPECT_EQ(ConfigString_Get(g_config.behaviors.honcker.hotkey), "cmd+shift+h");
+    ConfigString_Set(g_config.behaviors.honcker.hotkey, orig);
 }
 
 TEST(ConfigPath, HomeFallbackWhenNoConfigToml) {

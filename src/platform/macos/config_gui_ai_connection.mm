@@ -15,7 +15,7 @@ static constexpr float kErrorDescMaxLength = 30;
      if (prov == 0) return @"local://coreml/foundation";
      if (prov == 1) return [NSString stringWithFormat:@"http://localhost:%d/v1/models", g_config.ai.osaurusPort];
      if (prov == 2) return [NSString stringWithFormat:@"http://localhost:%d/api/tags", g_config.ai.ollamaPort];
-     if (prov == 3) return [NSString stringWithUTF8String:g_config.ai.customEndpoint.c_str()];
+     if (prov == 3) return [NSString stringWithUTF8String:ConfigString_Get(g_config.ai.customEndpoint).c_str()];
       return [NSString stringWithUTF8String:Config::kDefaultModelsEndpoint];
  }
 
@@ -59,7 +59,7 @@ static constexpr float kErrorDescMaxLength = 30;
                 [strongPopup addItemWithTitle:@"(none found)"];
             }
             if (prov == 1 || prov == 2) {
-                std::string savedModel = (prov == 1) ? g_config.ai.osaurusModel : g_config.ai.ollamaModel;
+                std::string savedModel = ConfigString_Get((prov == 1) ? g_config.ai.osaurusModel : g_config.ai.ollamaModel);
                 if (!savedModel.empty()) {
                     NSString* savedName = [NSString stringWithUTF8String:savedModel.c_str()];
                     NSInteger idx = [strongPopup indexOfItemWithTitle:savedName];

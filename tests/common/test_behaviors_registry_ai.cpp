@@ -254,10 +254,10 @@ TEST_P(AIProviderRouteTest, RoutesProviderToItsEndpointModelAndPort) {
     ai.providerType = p.providerType;
     ai.osaurusPort = p.osaurusPort;
     ai.ollamaPort = p.ollamaPort;
-    ai.osaurusModel = "osaurus-model";
-    ai.ollamaModel = "ollama-model";
-    ai.customEndpoint = p.customEndpoint;
-    ai.customModel = "custom-model";
+    ConfigString_Set(ai.osaurusModel, "osaurus-model");
+    ConfigString_Set(ai.ollamaModel, "ollama-model");
+    ConfigString_Set(ai.customEndpoint, p.customEndpoint);
+    ConfigString_Set(ai.customModel, "custom-model");
 
     const AIProviderRoute route = ResolveAIProviderRoute(ai);
     EXPECT_EQ(route.chatEndpoint, p.expectedChat);

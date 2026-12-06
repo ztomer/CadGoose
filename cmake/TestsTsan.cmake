@@ -14,6 +14,7 @@ add_executable(CadGooseTsanTests
     src/common/mcp_json_rpc.cpp
     src/common/mcp_server.cpp
     src/common/accept_loop.cpp
+    src/common/behaviors/ai_provider_route.cpp
     src/common/config.cpp
     src/common/config_migration.cpp
     src/common/config_load.cpp

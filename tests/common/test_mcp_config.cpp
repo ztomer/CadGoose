@@ -35,13 +35,13 @@ protected:
         savedHealth = g_config.behaviors.systems.health;
         savedAi = g_config.behaviors.systems.ai;
         savedPomodoro = g_config.behaviors.systems.pomodoro;
-        savedHonkerHotkey = g_config.behaviors.honcker.hotkey;
-        savedJailHotkeyO = g_config.behaviors.jail.hotkeyO;
-        savedJailHotkeyP = g_config.behaviors.jail.hotkeyP;
-        savedPortalHotkey1 = g_config.portal.hotkey1;
-        savedPortalHotkey2 = g_config.portal.hotkey2;
-        savedPortalHotkey0 = g_config.portal.hotkey0;
-        savedBreadcrumbsHotkey = g_config.behaviors.breadCrumbs.hotkey;
+        savedHonkerHotkey = ConfigString_Get(g_config.behaviors.honcker.hotkey);
+        savedJailHotkeyO = ConfigString_Get(g_config.behaviors.jail.hotkeyO);
+        savedJailHotkeyP = ConfigString_Get(g_config.behaviors.jail.hotkeyP);
+        savedPortalHotkey1 = ConfigString_Get(g_config.portal.hotkey1);
+        savedPortalHotkey2 = ConfigString_Get(g_config.portal.hotkey2);
+        savedPortalHotkey0 = ConfigString_Get(g_config.portal.hotkey0);
+        savedBreadcrumbsHotkey = ConfigString_Get(g_config.behaviors.breadCrumbs.hotkey);
     }
 
     void TearDown() override {
@@ -64,13 +64,13 @@ protected:
         g_config.behaviors.systems.health = savedHealth;
         g_config.behaviors.systems.ai = savedAi;
         g_config.behaviors.systems.pomodoro = savedPomodoro;
-        g_config.behaviors.honcker.hotkey = savedHonkerHotkey;
-        g_config.behaviors.jail.hotkeyO = savedJailHotkeyO;
-        g_config.behaviors.jail.hotkeyP = savedJailHotkeyP;
-        g_config.portal.hotkey1 = savedPortalHotkey1;
-        g_config.portal.hotkey2 = savedPortalHotkey2;
-        g_config.portal.hotkey0 = savedPortalHotkey0;
-        g_config.behaviors.breadCrumbs.hotkey = savedBreadcrumbsHotkey;
+        ConfigString_Set(g_config.behaviors.honcker.hotkey, savedHonkerHotkey);
+        ConfigString_Set(g_config.behaviors.jail.hotkeyO, savedJailHotkeyO);
+        ConfigString_Set(g_config.behaviors.jail.hotkeyP, savedJailHotkeyP);
+        ConfigString_Set(g_config.portal.hotkey1, savedPortalHotkey1);
+        ConfigString_Set(g_config.portal.hotkey2, savedPortalHotkey2);
+        ConfigString_Set(g_config.portal.hotkey0, savedPortalHotkey0);
+        ConfigString_Set(g_config.behaviors.breadCrumbs.hotkey, savedBreadcrumbsHotkey);
     }
 
 private:
@@ -171,7 +171,7 @@ TEST_F(MCPConfigTest, SetConfigMissingValue) {
 }
 
 TEST_F(MCPConfigTest, SetHotkeyAllFields) {
-    struct HotkeyField { const char* name; std::string* ptr; };
+    struct HotkeyField { const char* name; ConfigString* ptr; };
     HotkeyField fields[] = {
         {"honcker_hotkey", &g_config.behaviors.honcker.hotkey},
         {"jail_hotkey_o", &g_config.behaviors.jail.hotkeyO},
@@ -182,12 +182,12 @@ TEST_F(MCPConfigTest, SetHotkeyAllFields) {
         {"breadcrumbs_hotkey", &g_config.behaviors.breadCrumbs.hotkey},
     };
     for (auto& f : fields) {
-        std::string orig = *f.ptr;
+        std::string orig = ConfigString_Get(*f.ptr);
         std::string args = "{\"hotkey\":\"" + std::string(f.name) + "\",\"value\":\"x\"}";
         std::string resp = MCP_CallTool("set_hotkey", args);
         EXPECT_NE(resp.find("ok"), std::string::npos) << "set_hotkey " << f.name;
-        EXPECT_EQ(*f.ptr, "x") << "hotkey " << f.name << " should be \"x\"";
-        *f.ptr = orig;
+        EXPECT_EQ(ConfigString_Get(*f.ptr), "x") << "hotkey " << f.name << " should be \"x\"";
+        ConfigString_Set(*f.ptr, orig);
     }
 }
 
@@ -228,11 +228,11 @@ TEST_F(MCPConfigTest, SetConfigTogglesReflectedInGetConfig) {
 }
 
 TEST_F(MCPConfigTest, SetHotkeyReflectedInGetConfig) {
-    std::string orig = g_config.behaviors.honcker.hotkey;
-    g_config.behaviors.honcker.hotkey = "cmd+shift+h";
+    std::string orig = ConfigString_Get(g_config.behaviors.honcker.hotkey);
+    ConfigString_Set(g_config.behaviors.honcker.hotkey, "cmd+shift+h");
     std::string resp = MCP_CallTool("get_config", "{}");
     EXPECT_NE(resp.find(R"(cmd+shift+h)"), std::string::npos);
-    g_config.behaviors.honcker.hotkey = orig;
+    ConfigString_Set(g_config.behaviors.honcker.hotkey, orig);
 }
 
 TEST_F(MCPConfigTest, RepeatedSetConfigStress) {

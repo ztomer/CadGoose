@@ -401,9 +401,9 @@ TEST(PortalBehavior, ConfigPointer) {
 }
 
 TEST(PortalBehavior, PortalConfigDefaults) {
-    EXPECT_EQ(g_config.portal.hotkey1, "1");
-    EXPECT_EQ(g_config.portal.hotkey2, "2");
-    EXPECT_EQ(g_config.portal.hotkey0, "0");
+    EXPECT_EQ(ConfigString_Get(g_config.portal.hotkey1), "1");
+    EXPECT_EQ(ConfigString_Get(g_config.portal.hotkey2), "2");
+    EXPECT_EQ(ConfigString_Get(g_config.portal.hotkey0), "0");
     EXPECT_FLOAT_EQ(g_config.portal.p1Width, 80.0f);
     EXPECT_FLOAT_EQ(g_config.portal.p1Height, 80.0f);
     EXPECT_FLOAT_EQ(g_config.portal.p2Width, 80.0f);

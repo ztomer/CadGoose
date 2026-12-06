@@ -43,9 +43,9 @@ extern "C" void AI_RefreshModelDisplay();
 - (NSString*)currentModelName {
     switch ([self currentProvider]) {
         case 0: return @"foundation";
-        case 1: return [NSString stringWithUTF8String:g_config.ai.osaurusModel.c_str()];
-        case 2: return [NSString stringWithUTF8String:g_config.ai.ollamaModel.c_str()];
-        case 3: return [NSString stringWithUTF8String:g_config.ai.customModel.c_str()];
+        case 1: return [NSString stringWithUTF8String:ConfigString_Get(g_config.ai.osaurusModel).c_str()];
+        case 2: return [NSString stringWithUTF8String:ConfigString_Get(g_config.ai.ollamaModel).c_str()];
+        case 3: return [NSString stringWithUTF8String:ConfigString_Get(g_config.ai.customModel).c_str()];
         default: return @"foundation";
     }
 }
@@ -54,9 +54,9 @@ extern "C" void AI_RefreshModelDisplay();
     std::string s = std::string([name UTF8String]);
     switch ([self currentProvider]) {
         case 0: break;
-        case 1: g_config.ai.osaurusModel = s; break;
-        case 2: g_config.ai.ollamaModel = s; break;
-        case 3: g_config.ai.customModel = s; break;
+        case 1: ConfigString_Set(g_config.ai.osaurusModel, s); break;
+        case 2: ConfigString_Set(g_config.ai.ollamaModel, s); break;
+        case 3: ConfigString_Set(g_config.ai.customModel, s); break;
         default: break;
     }
 }

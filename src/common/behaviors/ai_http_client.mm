@@ -12,27 +12,6 @@
 
 static constexpr int kAIChatHttpTimeout = 30;
 
-static std::string Localhost(int port, const char* path) {
-    return "http://localhost:" + std::to_string(port) + path;
-}
-
-AIProviderRoute ResolveAIProviderRoute(const Config::AIConfig& ai) {
-    switch (ai.providerType) {
-        case Config::kProviderFoundation:
-            return {"local://coreml/foundation", Config::kDefaultModelsEndpoint, "foundation", 0};
-        case Config::kProviderOsaurus:
-            return {Localhost(ai.osaurusPort, "/v1/chat/completions"),
-                    Localhost(ai.osaurusPort, "/v1/models"), ai.osaurusModel, ai.osaurusPort};
-        case Config::kProviderOllama:
-            return {Localhost(ai.ollamaPort, "/v1/chat/completions"),
-                    Localhost(ai.ollamaPort, "/api/tags"), ai.ollamaModel, ai.ollamaPort};
-        case Config::kProviderCustom:
-            return {ai.customEndpoint, ai.customEndpoint, ai.customModel, 0};
-        default:
-            return {Config::kDefaultChatEndpoint, Config::kDefaultModelsEndpoint, "foundation", 0};
-    }
-}
-
 static NSString* ToNS(const std::string& s) {
     return [NSString stringWithUTF8String:s.c_str()];
 }

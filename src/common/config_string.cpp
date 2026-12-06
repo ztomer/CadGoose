@@ -31,13 +31,13 @@ namespace {
 void* const kStringTag = __tsan_external_register_tag("config string");
 #endif
 
-void NoteRead([[maybe_unused]] const std::string& field) {
+void NoteRead([[maybe_unused]] const ConfigString& field) {
 #ifdef CONFIG_STRING_TSAN
-    __tsan_external_read(const_cast<std::string*>(&field), nullptr, kStringTag);
+    __tsan_external_read(const_cast<ConfigString*>(&field), nullptr, kStringTag);
 #endif
 }
 
-void NoteWrite([[maybe_unused]] std::string& field) {
+void NoteWrite([[maybe_unused]] ConfigString& field) {
 #ifdef CONFIG_STRING_TSAN
     __tsan_external_write(&field, nullptr, kStringTag);
 #endif
@@ -50,24 +50,42 @@ std::mutex& Config_StringMutex() {
     return mutex;
 }
 
-std::string ConfigString_Load(const std::string& field) {
+std::string ConfigString_Load(const ConfigStringLock& /*held*/, const ConfigString& field) {
     NoteRead(field);
-    return field;
+    return field.m_value;
 }
 
-void ConfigString_Store(std::string& field, std::string value) {
+void ConfigString_Store(const ConfigStringLock& /*held*/, ConfigString& field, std::string value) {
     NoteWrite(field);
-    field = std::move(value);
+    field.m_value = std::move(value);
+}
+
+std::string ConfigString_Get(const ConfigString& field) {
+    const ConfigStringLock held;
+    return ConfigString_Load(held, field);
+}
+
+void ConfigString_Set(ConfigString& field, std::string value) {
+    const ConfigStringLock held;
+    ConfigString_Store(held, field, std::move(value));
+}
+
+// The new object is not shared yet, so only the source's read needs the lock.
+ConfigString::ConfigString(const ConfigString& other) : m_value(ConfigString_Get(other)) {}
+
+ConfigString& ConfigString::operator=(const ConfigString& other) {
+    if (this == &other) return *this;
+    const ConfigStringLock held;
+    ConfigString_Store(held, *this, ConfigString_Load(held, other));
+    return *this;
 }
 
 std::string ConfigOption_GetString(const ConfigOption& opt) {
     if (opt.type != CFG_STRING || opt.ptr == nullptr) return {};
-    std::lock_guard<std::mutex> lock(Config_StringMutex());
-    return ConfigString_Load(*static_cast<const std::string*>(opt.ptr));
+    return ConfigString_Get(*static_cast<const ConfigString*>(opt.ptr));
 }
 
 void ConfigOption_SetString(const ConfigOption& opt, std::string value) {
     if (opt.type != CFG_STRING || opt.ptr == nullptr) return;
-    std::lock_guard<std::mutex> lock(Config_StringMutex());
-    ConfigString_Store(*static_cast<std::string*>(opt.ptr), std::move(value));
+    ConfigString_Set(*static_cast<ConfigString*>(opt.ptr), std::move(value));
 }
