@@ -6,6 +6,8 @@
 //     dark a dark window with light text (the window used to be forced dark);
 //   - the detail pane on open shows the first row's controls (it used to be
 //     empty until a row was clicked, while row 0 already looked selected).
+// Each scheme is launched once per process and its PNG shared by every test
+// that judges it (CG.TAUDPREFSONCE).
 #import <CoreGraphics/CoreGraphics.h>
 #import <Foundation/Foundation.h>
 #import <ImageIO/ImageIO.h>
@@ -14,6 +16,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <fcntl.h>
+#include <map>
 #include <spawn.h>
 #include <string>
 #include <sys/wait.h>
@@ -58,9 +61,17 @@ Png ReadPng(const std::string& path) {
     return p;
 }
 
+// How many times this process has spawned the app, per scheme
+// (CG.TAUDPREFSONCE).
+std::map<std::string, int>& Spawns() {
+    static std::map<std::string, int> spawns;
+    return spawns;
+}
+
 // Runs the built app's `--render OUT --view preferences --scheme SCHEME` with
 // its own fresh settings directory, given in the child's environment only.
-Png RenderPreferences(const std::string& scheme) {
+Png SpawnRender(const std::string& scheme) {
+    ++Spawns()[scheme];
     const std::string dir = TestScratchMkdtemp("prefs_render");
     if (dir.empty()) return {};
     const std::string out = dir + "/preferences-" + scheme + ".png";
@@ -86,6 +97,17 @@ Png RenderPreferences(const std::string& scheme) {
     if (waitpid(pid, &status, 0) != pid || !WIFEXITED(status) || WEXITSTATUS(status) != 0)
         return {};
     return ReadPng(out);
+}
+
+// The scheme's render, made once per process and shared by every test that
+// judges it. A failed render (no PNG) is not kept, so a later test launches
+// again rather than inherit the failure.
+const Png& RenderPreferences(const std::string& scheme) {
+    static std::map<std::string, Png> renders;
+    auto it = renders.find(scheme);
+    if (it == renders.end() || it->second.width == 0)
+        it = renders.insert_or_assign(scheme, SpawnRender(scheme)).first;
+    return it->second;
 }
 
 int Median(std::vector<int> v) {
@@ -127,7 +149,7 @@ constexpr int kTextInk = 1500;
 constexpr int kPaneInk = 800;
 
 TEST(PreferencesRender, LightSchemeDrawsALightWindowWithDarkText) {
-    const Png p = RenderPreferences("light");
+    const Png& p = RenderPreferences("light");
     ASSERT_GT(p.width, 0) << "the app's --render preferences --scheme light wrote no PNG";
     const Ink list = RegionInk(p, 0.0, kListRight, kBodyTop, 1.0);
     EXPECT_GT(list.background, 170) << "the light window's background is dark";
@@ -135,17 +157,34 @@ TEST(PreferencesRender, LightSchemeDrawsALightWindowWithDarkText) {
 }
 
 TEST(PreferencesRender, DarkSchemeDrawsADarkWindowWithLightText) {
-    const Png p = RenderPreferences("dark");
+    const Png& p = RenderPreferences("dark");
     ASSERT_GT(p.width, 0) << "the app's --render preferences --scheme dark wrote no PNG";
     const Ink list = RegionInk(p, 0.0, kListRight, kBodyTop, 1.0);
     EXPECT_LT(list.background, 110) << "the dark window's background is light";
     EXPECT_GT(list.light, kTextInk) << "the dark window carries no light text";
 }
 
+// Each scheme is rendered once per test process, whatever the test order,
+// filter or --gtest_repeat: one launch costs ~0.8 s instrumented, and a second
+// launch of the same scheme into a fresh settings directory covered no app
+// line the first did not (CG.TAUDPREFSONCE). The app is a separate process,
+// so a repeat of this binary re-judging the same PNG loses no state the
+// shuffled run looks for.
+TEST(PreferencesRender, RendersEachSchemeOncePerProcess) {
+    for (int pass = 0; pass < 2; ++pass)
+        for (const char* scheme : {"light", "dark"}) RenderPreferences(scheme);
+    EXPECT_EQ(Spawns()["light"], 1) << "the light scheme was rendered more than once";
+    EXPECT_EQ(Spawns()["dark"], 1) << "the dark scheme was rendered more than once";
+}
+
 TEST(PreferencesRender, DetailPaneShowsTheFirstRowOnOpen) {
     for (const char* scheme : {"light", "dark"}) {
-        const Png p = RenderPreferences(scheme);
-        ASSERT_GT(p.width, 0) << scheme;
+        const Png& p = RenderPreferences(scheme);
+        if (p.width == 0) {
+            ADD_FAILURE() << "the app's --render preferences --scheme " << scheme
+                          << " wrote no PNG";
+            continue;
+        }
         const Ink pane = RegionInk(p, kPaneLeft, 1.0, kBodyTop, 1.0);
         EXPECT_GT(pane.dark + pane.light, kPaneInk)
             << scheme << ": the detail pane is empty on open";
