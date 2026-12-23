@@ -1,5 +1,10 @@
 # Changelog
 
+## December 23, 2026 — The MCP server's stop is tested by its order, not by 2000 cycles
+
+- **`McpServerTest.StopClosesTheListenerOnlyAfterItsThreadIsDone` replaces the long loop (CG.TAUDMCPCYCLES).** The server from before the G0.13 fix hung 6 times in 1,044,205 start/stop cycles, so 2000 cycles would have seen it about once in 90 runs, and seeing it reliably takes some 800,000. The new test holds the server thread on an unfinished request, queues a second client and stops the server: the queued client must not see the listener close before the thread is done. With the old server it is red 50 of 50 runs.
+- **`StartStopNeverHangs` runs 20 cycles and waits on a condition variable.** It covers Stop's wake, without which it hangs at the first cycle. `StartStopLeavesNoFdOpen` checks that five cycles leave the count of open sockets and pipes unchanged. The three take about 105 ms together against 1230 ms.
+
 ## December 23, 2026 — AI and pomodoro tests call production, not copies
 
 - **The canned chat reply has its own file and its tests call it (CG.TAUDSHADOWAI2).** `ai_fallback_reply.mm` holds what was static in the chat window: `AIFallbackKeywordReply` (nil when no keyword matches) and `AIFallbackReply` (that, else a general line at random). `test_behavior_ai.mm` asserts their real replies for 35 messages; its copies of the keyword matcher, the reply chain and `stripThinkBlocks` are gone, as is a third copy of the last in `test_behaviors_registry_ai.cpp`. The two think-block cases only the copies covered moved to `test_ai_helpers.mm`.
