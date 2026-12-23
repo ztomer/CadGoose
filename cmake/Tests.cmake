@@ -218,6 +218,7 @@ if(APPLE)
         src/common/behaviors/ai_http_client.mm
         src/common/behaviors/ai_provider_route.cpp
         src/common/behaviors/ai_model_profiles.mm
+        src/common/behaviors/ai_fallback_reply.mm
         src/common/behaviors/ai_think_block_stripper.mm
         src/common/behaviors/ai_local_llm_adapter.mm
         src/common/behaviors/ai_prompt_builder.mm

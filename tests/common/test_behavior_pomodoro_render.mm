@@ -3,7 +3,9 @@
 TEST_F(BehaviorPomodoroTest, RenderTimer) {
     auto* b = BehaviorRegistry::Instance().Get("pomodoro");
     ASSERT_NE(b, nullptr);
+    UseDistinctPhaseMinutes();
     b->init(ctx);
+    ctx.time = 35.0;
 
     goose->rig.neckHead = {100, 100};
     MockPomoRenderer renderer;
@@ -13,6 +15,7 @@ TEST_F(BehaviorPomodoroTest, RenderTimer) {
     EXPECT_EQ(renderer.restoreCount, 1);
     EXPECT_EQ(renderer.roundedRectCount, 2);
     EXPECT_EQ(renderer.textCount, 1);
+    EXPECT_EQ(renderer.firstText, "R 25:25");
 }
 
 TEST_F(BehaviorPomodoroTest, RenderNull) {
@@ -45,6 +48,7 @@ TEST_F(BehaviorPomodoroTest, RenderSleepingZZZ) {
 TEST_F(BehaviorPomodoroTest, RenderBreakLabel) {
     auto* b = BehaviorRegistry::Instance().Get("pomodoro");
     ASSERT_NE(b, nullptr);
+    UseDistinctPhaseMinutes();
     b->init(ctx);
 
     auto* state = BehaviorStateManager::Instance().Get<PomodoroState>(1, "pomodoro");
@@ -52,6 +56,7 @@ TEST_F(BehaviorPomodoroTest, RenderBreakLabel) {
     state->phase = PomodoroPhase::Break;
     state->isAggressive = false;
     state->phaseStartTime = ctx.time;
+    ctx.time += 35.0;
 
     goose->rig.neckHead = {100, 100};
 
@@ -60,11 +65,18 @@ TEST_F(BehaviorPomodoroTest, RenderBreakLabel) {
 
     EXPECT_EQ(renderer.roundedRectCount, 2);
     EXPECT_EQ(renderer.textCount, 1);
+    EXPECT_EQ(renderer.firstText, "B 05:25");
+
+    state->isAggressive = true;
+    MockPomoRenderer attack;
+    b->render(goose, ctx, &attack);
+    EXPECT_EQ(attack.firstText, "ATK! 05:25");
 }
 
 TEST_F(BehaviorPomodoroTest, RenderLongBreakLabel) {
     auto* b = BehaviorRegistry::Instance().Get("pomodoro");
     ASSERT_NE(b, nullptr);
+    UseDistinctPhaseMinutes();
     b->init(ctx);
 
     auto* state = BehaviorStateManager::Instance().Get<PomodoroState>(1, "pomodoro");
@@ -72,6 +84,7 @@ TEST_F(BehaviorPomodoroTest, RenderLongBreakLabel) {
     state->phase = PomodoroPhase::LongBreak;
     state->isAggressive = false;
     state->phaseStartTime = ctx.time;
+    ctx.time += 35.0;
 
     goose->rig.neckHead = {100, 100};
 
@@ -80,4 +93,10 @@ TEST_F(BehaviorPomodoroTest, RenderLongBreakLabel) {
 
     EXPECT_EQ(renderer.roundedRectCount, 2);
     EXPECT_EQ(renderer.textCount, 1);
+    EXPECT_EQ(renderer.firstText, "LB 15:25");
+
+    state->isAggressive = true;
+    MockPomoRenderer attack;
+    b->render(goose, ctx, &attack);
+    EXPECT_EQ(attack.firstText, "ATK! 15:25");
 }

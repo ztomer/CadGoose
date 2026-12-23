@@ -1,10 +1,9 @@
 // ===========================
 // test_behaviors_registry_ai.cpp
-// Tests for behavior registry, state manager, AI endpoints, pomodoro timing, portal persistence
+// Tests for behavior registry, state manager, AI endpoints, portal persistence
 // ===========================
 #include "behaviors/states/all.h"
 #include "gtest/gtest.h"
-#include <cmath>
 #include <string>
 #include <vector>
 
@@ -287,60 +286,10 @@ INSTANTIATE_TEST_SUITE_P(
 // ===========================
 // AI Text Meme Prompt Building Tests
 // ===========================
-TEST(AITextMemePrompt, EvilLevelPersonalities) {
-    float evilLevel = 0.0f;
-    EXPECT_LT(evilLevel, 0.5f);
-
-    evilLevel = 0.5f;
-    EXPECT_EQ(evilLevel, 0.5f);
-
-    evilLevel = 1.0f;
-    EXPECT_GT(evilLevel, 0.5f);
-}
-
 TEST(AITextMemePrompt, TemperatureRange) {
     float temp = g_config.ai.textMemeTemperature;
     EXPECT_GE(temp, 0.0f);
     EXPECT_LE(temp, 2.0f);
-}
-
-// ===========================
-// Pomodoro Timing Tests
-// ===========================
-TEST(PomodoroTiming, WorkDurationInSeconds) {
-    int workMinutes = 25;
-    double workSeconds = workMinutes * 60.0;
-    EXPECT_DOUBLE_EQ(workSeconds, 1500.0);
-}
-
-TEST(PomodoroTiming, BreakDurationInSeconds) {
-    int breakMinutes = 5;
-    double breakSeconds = breakMinutes * 60.0;
-    EXPECT_DOUBLE_EQ(breakSeconds, 300.0);
-}
-
-TEST(PomodoroTiming, LongBreakDurationInSeconds) {
-    int longBreakMinutes = 15;
-    double longBreakSeconds = longBreakMinutes * 60.0;
-    EXPECT_DOUBLE_EQ(longBreakSeconds, 900.0);
-}
-
-TEST(PomodoroTiming, FullCycleDuration) {
-    int workMin = 25, breakMin = 5, longBreakMin = 15, sessions = 4;
-    double totalSeconds = (workMin * sessions + breakMin * (sessions - 1) + longBreakMin) * 60.0;
-    EXPECT_DOUBLE_EQ(totalSeconds, 7800.0);
-}
-
-TEST(PomodoroTiming, TimerDisplayFormat) {
-    double remaining = 1525.0;
-    int minutes = (int)(remaining / 60.0);
-    int seconds = (int)fmod(remaining, 60.0);
-    EXPECT_EQ(minutes, 25);
-    EXPECT_EQ(seconds, 25);
-
-    char timerText[32];
-    snprintf(timerText, sizeof(timerText), "R %02d:%02d", minutes, seconds);
-    EXPECT_STREQ(timerText, "R 25:25");
 }
 
 // ===========================
@@ -372,47 +321,4 @@ TEST(PortalPersistence, PortalsNotClearedOnGooseInit) {
 
     EXPECT_FALSE(state2->portalA.active);
     EXPECT_FALSE(state2->portalB.active);
-}
-
-// ===========================
-// Think Block Stripping Tests
-// ===========================
-static std::string StripThinkBlocks(const std::string& content) {
-    std::string result = content;
-    size_t start, end;
-    while ((start = result.find("<think>")) != std::string::npos) {
-        end = result.find("</think>", start);
-        if (end == std::string::npos) break;
-        result.erase(start, end + 8 - start);
-    }
-    size_t pos = result.find_first_not_of(" \t\n\r");
-    if (pos != std::string::npos) {
-        result = result.substr(pos);
-        pos = result.find_last_not_of(" \t\n\r");
-        if (pos != std::string::npos) result = result.substr(0, pos + 1);
-    }
-    if (result.empty()) return content;
-    return result;
-}
-
-TEST(ThinkBlockStripping, SimpleBlock) {
-    EXPECT_EQ(StripThinkBlocks("<think>reasoning</think>actual"), "actual");
-}
-
-TEST(ThinkBlockStripping, MultipleBlocks) {
-    EXPECT_EQ(StripThinkBlocks("<think>first</think>middle<think>second</think>end"), "middleend");
-}
-
-TEST(ThinkBlockStripping, NoBlock) {
-    EXPECT_EQ(StripThinkBlocks("hello world"), "hello world");
-}
-
-TEST(ThinkBlockStripping, UnclosedBlock) {
-    std::string input = "<think>unclosed";
-    EXPECT_EQ(StripThinkBlocks(input), input);
-}
-
-TEST(ThinkBlockStripping, OnlyBlock) {
-    std::string input = "<think>only</think>";
-    EXPECT_EQ(StripThinkBlocks(input), input);
 }

@@ -67,6 +67,17 @@ TEST(AIHelpers, StripThinkBlocksHandlesNewlines) {
     EXPECT_TRUE([result isEqualToString:@"Helloworld"]) << [result UTF8String];
 }
 
+TEST(AIHelpers, StripThinkBlocksTrimsTheSpaceLeftAroundTheReply) {
+    NSString* result = stripThinkBlocks(@"  <think>remove</think>\n\nHello world\n");
+    EXPECT_TRUE([result isEqualToString:@"Hello world"]) << [result UTF8String];
+}
+
+TEST(AIHelpers, StripThinkBlocksKeepsAnUnclosedThinkBlock) {
+    NSString* input = @"<think>unclosed";
+    NSString* result = stripThinkBlocks(input);
+    EXPECT_TRUE([result isEqualToString:input]) << [result UTF8String];
+}
+
 TEST(AIHelpers, MatchProfileReturnsDefaultForNull) {
     const BuiltinProfile* p = MatchProfile(nullptr);
     ASSERT_NE(p, nullptr);

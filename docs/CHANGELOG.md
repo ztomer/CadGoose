@@ -1,5 +1,10 @@
 # Changelog
 
+## December 23, 2026 — AI and pomodoro tests call production, not copies
+
+- **The canned chat reply has its own file and its tests call it (CG.TAUDSHADOWAI2).** `ai_fallback_reply.mm` holds what was static in the chat window: `AIFallbackKeywordReply` (nil when no keyword matches) and `AIFallbackReply` (that, else a general line at random). `test_behavior_ai.mm` asserts their real replies for 35 messages; its copies of the keyword matcher, the reply chain and `stripThinkBlocks` are gone, as is a third copy of the last in `test_behaviors_registry_ai.cpp`. The two think-block cases only the copies covered moved to `test_ai_helpers.mm`.
+- **Tests that checked only their own arithmetic went.** `AITextMemePrompt.EvilLevelPersonalities` (`ConfigEvil.*` asserts every level) and `PomodoroTiming.*`; the pomodoro render tests now assert the timer text, per phase, instead of only that some text was drawn, and `test_behavior_pomodoro.mm` uses the shared fixture it carried a copy of.
+
 ## December 23, 2026 — The compiler cache reads the real compiler
 
 - **An Xcode update no longer gets the old clang's objects from ccache (CG.CCACHECOMPILERCHECK).** ccache's default check reads the mtime of the compiler it is given, on macOS the `/usr/bin/c++` shim, which an Xcode update leaves alone; a clean build refilled itself with the old objects. The launcher is now `ccache compiler_check=content extra_files_to_hash=<the clang xcrun finds>` for all four languages, so the key holds the real compiler's bytes. It is read per compile (a stat, through ccache's inode cache), not once at configure: Xcode's clang keeps its build date, so an update would not reconfigure a build tree younger than that. `tests/profiling/test_build_cache_keys.sh` swaps the compiler behind a planted shim for another of the same size and mtime: hits and misses went 1/1 to 2/1 (the stale object served) before, 1/1 to 1/2 now. The first build after this change is a cold one.

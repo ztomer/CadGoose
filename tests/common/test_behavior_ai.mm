@@ -1,312 +1,117 @@
 // ===========================
 // test_behavior_ai.mm
-// Unit tests for AI behavior Foundation fallback
+// Unit tests for the AI chat: canned fallback, client route, reply routing
 // ===========================
-#include <sstream>
 #include "gtest/gtest.h"
+#include <ostream>
 #include <string>
-#include <vector>
-#include <set>
-#include <algorithm>
-#include <cstring>
 
 #import <Cocoa/Cocoa.h>
 
 #include "ai_mcp_bridge.h"
+#include "behaviors/ai_fallback_reply.h"
 #include "config.h"
 
-#pragma mark - Keyword Extraction (C++ replica of Foundation fallback logic)
+#pragma mark - Canned fallback reply (the production chooser in ai_fallback_reply.mm)
 
-struct KeywordMatcher {
-    std::set<std::string> keywords;
+static NSString* const kGooseName = @"Gerald";
 
-    void extract(const std::string& message) {
-        keywords.clear();
-        if (message.empty()) return;
-
-        @autoreleasepool {
-            NSString* msg = [NSString stringWithUTF8String:message.c_str()];
-            NSLinguisticTagger* tagger = [[NSLinguisticTagger alloc] initWithTagSchemes:@[NSLinguisticTagSchemeLexicalClass] options:0];
-            [tagger setString:msg];
-
-            [tagger enumerateTagsInRange:NSMakeRange(0, msg.length)
-                                  scheme:NSLinguisticTagSchemeLexicalClass
-                                 options:NSLinguisticTaggerOmitWhitespace | NSLinguisticTaggerOmitPunctuation | NSLinguisticTaggerOmitOther
-                              usingBlock:^(NSString* _Nullable tag, NSRange tokenRange, NSRange sentenceRange, BOOL* _Nonnull stop) {
-                NSString* word = [[msg substringWithRange:tokenRange] lowercaseString];
-                if ([tag isEqualToString:NSLinguisticTagNoun] || [tag isEqualToString:NSLinguisticTagVerb] || [tag isEqualToString:NSLinguisticTagAdjective] || [tag isEqualToString:NSLinguisticTagAdverb] || [tag isEqualToString:NSLinguisticTagPronoun] || [tag isEqualToString:NSLinguisticTagInterjection] || [tag isEqualToString:@"OtherWord"]) {
-                    keywords.insert(std::string([word UTF8String]));
-                }
-            }];
-        }
+// The keyword reply as text; "(none)" when no keyword chose one.
+static std::string KeywordReply(const char* message) {
+    @autoreleasepool {
+        NSString* reply = AIFallbackKeywordReply(@(message), kGooseName);
+        return reply ? std::string(reply.UTF8String) : "(none)";
     }
+}
 
-    bool contains(const std::string& word) const {
-        return keywords.find(word) != keywords.end();
-    }
+static constexpr const char* kNoKeyword = "(none)";
+static constexpr const char* kSilence = "HONK! Silence speaks volumes... HONK!";
+static constexpr const char* kHonk = "HONK! HONK HONK!";
+static constexpr const char* kMad = "HONK! Why so mad? Have some bread crumbs.";
+static constexpr const char* kHappy = "HONK! You seem happy! Me too! HONK!";
+static constexpr const char* kFood = "HONK! FOOD?! Where?! HONK HONK!";
+static constexpr const char* kName = "HONK! I'm Gerald, a goose! HONK!";
+static constexpr const char* kGoose = "HONK! Yes, I'm a goose! The best goose! HONK!";
+static constexpr const char* kBye = "HONK! Bye bye! Don't forget to feed the geese!";
+static constexpr const char* kHello = "HONK! Hello to you too!";
+static constexpr const char* kHelp =
+    "HONK! I'm a goose. I walk, I honk, I steal things. What else do you need to know?";
+static constexpr const char* kDance = "HONK! *goose does a little dance* HONK HONK!";
+static constexpr const char* kSong = "HONK HONK HOOOOONK! *a beautiful goose song*";
 
-    bool intersects(const std::vector<std::string>& words) const {
-        for (const auto& w : words) {
-            if (keywords.find(w) != keywords.end()) return true;
-        }
-        return false;
-    }
+struct FallbackCase {
+    const char* message;
+    const char* reply;
 };
 
-static std::string select_response(const KeywordMatcher& km) {
-    if (km.contains("honk")) return "honk_response";
-    if (km.contains("sad") || km.contains("mad") || km.contains("angry")) return "sad_response";
-    if (km.contains("happy") || km.contains("love") || km.contains("great")) return "happy_response";
-    if (km.intersects({"food", "bread", "seed", "feed", "eat"})) return "food_response";
-    if (km.contains("name")) return "name_response";
-    if (km.contains("goose")) return "goose_response";
-    if (km.contains("bye") || km.contains("goodbye")) return "bye_response";
-    if (km.contains("hello") || km.contains("hi") || km.contains("hey")) return "hello_response";
-    if (km.contains("help") || km.contains("what")) return "help_response";
-    if (km.contains("dance") || km.contains("spin")) return "dance_response";
-    if (km.contains("sing") || km.contains("song")) return "song_response";
-    return "default_response";
+void PrintTo(const FallbackCase& c, std::ostream* os) { *os << '"' << c.message << '"'; }
+
+class AIChatFallbackTest : public ::testing::TestWithParam<FallbackCase> {};
+
+TEST_P(AIChatFallbackTest, KeywordChoosesTheReply) {
+    EXPECT_EQ(KeywordReply(GetParam().message), GetParam().reply);
 }
 
-#pragma mark - Tests
+INSTANTIATE_TEST_SUITE_P(
+    Keywords, AIChatFallbackTest,
+    ::testing::Values(
+        FallbackCase{"honk honk goose", kHonk},
+        FallbackCase{"HONK HONK HONK", kHonk},
+        FallbackCase{"I am so sad today", kMad},
+        FallbackCase{"this makes me mad", kMad},
+        FallbackCase{"I am very angry", kMad},
+        FallbackCase{"I feel happy today", kHappy},
+        FallbackCase{"I love this goose", kHappy},
+        FallbackCase{"that is a great idea", kHappy},
+        FallbackCase{"give me food please", kFood},
+        FallbackCase{"want some bread", kFood},
+        FallbackCase{"plant a seed", kFood},
+        FallbackCase{"feed me", kFood},
+        FallbackCase{"I want to eat", kFood},
+        FallbackCase{"what is your name", kName},
+        FallbackCase{"you are a goose", kGoose},
+        FallbackCase{"bye now", kBye},
+        FallbackCase{"goodbye see you later", kBye},
+        FallbackCase{"hello there", kHello},
+        FallbackCase{"hi there", kHello},
+        FallbackCase{"hey what's up", kHello},
+        FallbackCase{"help me understand", kHelp},
+        FallbackCase{"what is this", kHelp},
+        FallbackCase{"do a dance", kDance},
+        FallbackCase{"spin around", kDance},
+        FallbackCase{"sing for me", kSong},
+        FallbackCase{"play that song", kSong}));
 
-TEST(AIChatFallback, HonkKeyword) {
-    KeywordMatcher km;
-    km.extract("honk honk goose");
-    EXPECT_TRUE(km.contains("honk"));
-    EXPECT_EQ(select_response(km), "honk_response");
+// The first match wins: honk, mood, food, name, goose, then the greetings.
+INSTANTIATE_TEST_SUITE_P(
+    Priority, AIChatFallbackTest,
+    ::testing::Values(
+        FallbackCase{"honk I am sad", kHonk},
+        FallbackCase{"food name", kFood},
+        FallbackCase{"hello happy goose dance", kHappy},
+        FallbackCase{"what is a good name for a cat", kName},
+        FallbackCase{"I have been thinking about this for a long time and I really want to know "
+                     "what the goose thinks about bread and food in general", kFood}));
+
+INSTANTIATE_TEST_SUITE_P(
+    NoKeyword, AIChatFallbackTest,
+    ::testing::Values(
+        FallbackCase{"", kSilence},
+        FallbackCase{"the sky is blue", kNoKeyword},
+        FallbackCase{"12345", kNoKeyword},
+        FallbackCase{"!!! ??? ...", kNoKeyword}));
+
+TEST(AIChatFallback, AKeywordReplyIsNeverReplacedByAGeneralLine) {
+    @autoreleasepool {
+        EXPECT_STREQ(AIFallbackReply(@"you are a goose", kGooseName).UTF8String, kGoose);
+    }
 }
 
-TEST(AIChatFallback, SadKeyword) {
-    KeywordMatcher km;
-    km.extract("I am so sad today");
-    EXPECT_TRUE(km.contains("sad"));
-    EXPECT_EQ(select_response(km), "sad_response");
-}
-
-TEST(AIChatFallback, MadKeyword) {
-    KeywordMatcher km;
-    km.extract("this makes me mad");
-    EXPECT_TRUE(km.contains("mad"));
-    EXPECT_EQ(select_response(km), "sad_response");
-}
-
-TEST(AIChatFallback, AngryKeyword) {
-    KeywordMatcher km;
-    km.extract("I am very angry");
-    EXPECT_TRUE(km.contains("angry"));
-    EXPECT_EQ(select_response(km), "sad_response");
-}
-
-TEST(AIChatFallback, HappyKeyword) {
-    KeywordMatcher km;
-    km.extract("I feel happy today");
-    EXPECT_TRUE(km.contains("happy"));
-    EXPECT_EQ(select_response(km), "happy_response");
-}
-
-TEST(AIChatFallback, LoveKeyword) {
-    KeywordMatcher km;
-    km.extract("I love this goose");
-    EXPECT_TRUE(km.contains("love"));
-    EXPECT_EQ(select_response(km), "happy_response");
-}
-
-TEST(AIChatFallback, FoodKeyword) {
-    KeywordMatcher km;
-    km.extract("give me food please");
-    EXPECT_TRUE(km.contains("food"));
-    EXPECT_TRUE(km.intersects({"food", "bread", "seed", "feed", "eat"}));
-    EXPECT_EQ(select_response(km), "food_response");
-}
-
-TEST(AIChatFallback, BreadKeyword) {
-    KeywordMatcher km;
-    km.extract("want some bread");
-    EXPECT_TRUE(km.intersects({"food", "bread"}));
-    EXPECT_EQ(select_response(km), "food_response");
-}
-
-TEST(AIChatFallback, EatKeyword) {
-    KeywordMatcher km;
-    km.extract("I want to eat");
-    EXPECT_TRUE(km.contains("eat"));
-    EXPECT_EQ(select_response(km), "food_response");
-}
-
-TEST(AIChatFallback, NameKeyword) {
-    KeywordMatcher km;
-    km.extract("what is your name");
-    EXPECT_TRUE(km.contains("name"));
-    EXPECT_EQ(select_response(km), "name_response");
-}
-
-TEST(AIChatFallback, GooseKeyword) {
-    KeywordMatcher km;
-    km.extract("you are a goose");
-    EXPECT_TRUE(km.contains("goose"));
-    EXPECT_EQ(select_response(km), "goose_response");
-}
-
-TEST(AIChatFallback, ByeKeyword) {
-    KeywordMatcher km;
-    km.extract("bye now");
-    EXPECT_TRUE(km.contains("bye"));
-    EXPECT_EQ(select_response(km), "bye_response");
-}
-
-TEST(AIChatFallback, GoodbyeKeyword) {
-    KeywordMatcher km;
-    km.extract("goodbye see you later");
-    EXPECT_TRUE(km.contains("goodbye"));
-    EXPECT_EQ(select_response(km), "bye_response");
-}
-
-TEST(AIChatFallback, HelloKeyword) {
-    KeywordMatcher km;
-    km.extract("hello there");
-    EXPECT_TRUE(km.contains("hello"));
-    EXPECT_EQ(select_response(km), "hello_response");
-}
-
-TEST(AIChatFallback, HiKeyword) {
-    KeywordMatcher km;
-    km.extract("hi there");
-    EXPECT_TRUE(km.contains("hi"));
-    EXPECT_EQ(select_response(km), "hello_response");
-}
-
-TEST(AIChatFallback, HeyKeyword) {
-    KeywordMatcher km;
-    km.extract("hey what's up");
-    EXPECT_TRUE(km.contains("hey"));
-    EXPECT_EQ(select_response(km), "hello_response");
-}
-
-TEST(AIChatFallback, HelpKeyword) {
-    KeywordMatcher km;
-    km.extract("help me understand");
-    EXPECT_TRUE(km.contains("help"));
-    EXPECT_EQ(select_response(km), "help_response");
-}
-
-TEST(AIChatFallback, WhatKeyword) {
-    KeywordMatcher km;
-    km.extract("what is this");
-    EXPECT_TRUE(km.contains("what"));
-    EXPECT_EQ(select_response(km), "help_response");
-}
-
-TEST(AIChatFallback, DanceKeyword) {
-    KeywordMatcher km;
-    km.extract("do a dance");
-    EXPECT_TRUE(km.contains("dance"));
-    EXPECT_EQ(select_response(km), "dance_response");
-}
-
-TEST(AIChatFallback, SpinKeyword) {
-    KeywordMatcher km;
-    km.extract("spin around");
-    EXPECT_TRUE(km.contains("spin"));
-    EXPECT_EQ(select_response(km), "dance_response");
-}
-
-TEST(AIChatFallback, SingKeyword) {
-    KeywordMatcher km;
-    km.extract("sing me a song");
-    EXPECT_TRUE(km.contains("sing"));
-    EXPECT_EQ(select_response(km), "song_response");
-}
-
-TEST(AIChatFallback, SongKeyword) {
-    KeywordMatcher km;
-    km.extract("sing a song for me");
-    EXPECT_TRUE(km.contains("song"));
-    EXPECT_EQ(select_response(km), "song_response");
-}
-
-TEST(AIChatFallback, DefaultResponse) {
-    KeywordMatcher km;
-    km.extract("the sky is blue");
-    EXPECT_FALSE(km.contains("honk"));
-    EXPECT_FALSE(km.contains("sad"));
-    EXPECT_EQ(select_response(km), "default_response");
-}
-
-TEST(AIChatFallback, HonkTakesPriority) {
-    KeywordMatcher km;
-    km.extract("honk I am sad");
-    EXPECT_TRUE(km.contains("honk"));
-    EXPECT_TRUE(km.contains("sad"));
-    EXPECT_EQ(select_response(km), "honk_response") << "honk should match before sad";
-}
-
-TEST(AIChatFallback, FoodTakesPriorityOverName) {
-    KeywordMatcher km;
-    km.extract("food name");
-    EXPECT_TRUE(km.contains("food"));
-    EXPECT_EQ(select_response(km), "food_response") << "food should match before name";
-}
-
-TEST(AIChatFallback, EmptyMessage) {
-    KeywordMatcher km;
-    km.extract("");
-    EXPECT_TRUE(km.keywords.empty());
-    EXPECT_EQ(select_response(km), "default_response");
-}
-
-TEST(AIChatFallback, CaseInsensitive) {
-    KeywordMatcher km;
-    km.extract("HONK HONK HONK");
-    EXPECT_TRUE(km.contains("honk")) << "Should be case insensitive";
-    EXPECT_EQ(select_response(km), "honk_response");
-}
-
-TEST(AIChatFallback, MultipleKeywords) {
-    KeywordMatcher km;
-    km.extract("hello happy goose dance");
-    EXPECT_TRUE(km.contains("hello"));
-    EXPECT_TRUE(km.contains("happy"));
-    EXPECT_TRUE(km.contains("goose"));
-    EXPECT_TRUE(km.contains("dance"));
-    EXPECT_EQ(select_response(km), "happy_response") << "happy takes priority by position in if-chain";
-}
-
-TEST(AIChatFallback, NumericInput) {
-    KeywordMatcher km;
-    km.extract("12345");
-    EXPECT_EQ(select_response(km), "default_response");
-}
-
-TEST(AIChatFallback, PunctuationInput) {
-    KeywordMatcher km;
-    km.extract("!!! ??? ...");
-    EXPECT_TRUE(km.keywords.empty());
-    EXPECT_EQ(select_response(km), "default_response");
-}
-
-TEST(AIChatFallback, LongInput) {
-    KeywordMatcher km;
-    km.extract("I have been thinking about this for a long time and I really want to know what the goose thinks about bread and food in general");
-    EXPECT_TRUE(km.intersects({"food", "bread"}));
-    EXPECT_EQ(select_response(km), "food_response");
-}
-
-TEST(AIChatFallback, IntersectsHelper) {
-    KeywordMatcher km;
-    km.extract("feed me");
-    std::vector<std::string> foodWords = {"food", "bread", "seed", "feed", "eat"};
-    EXPECT_TRUE(km.intersects(foodWords));
-}
-
-TEST(AIChatFallback, NoFalsePositive) {
-    KeywordMatcher km;
-    km.extract("what is a good name for a cat");
-    EXPECT_TRUE(km.contains("name"));
-    EXPECT_TRUE(km.contains("cat"));
-    EXPECT_FALSE(km.contains("food"));
-    EXPECT_FALSE(km.contains("goose"));
-    EXPECT_EQ(select_response(km), "name_response");
+TEST(AIChatFallback, AMessageWithoutAKeywordStillGetsAGooseReply) {
+    @autoreleasepool {
+        NSString* reply = AIFallbackReply(@"the sky is blue", kGooseName);
+        EXPECT_TRUE([reply containsString:@"HONK"]) << reply.UTF8String;
+    }
 }
 
 #pragma mark - Chat client wiring (AIHTTPClient reads the production route)
@@ -406,65 +211,3 @@ INSTANTIATE_TEST_SUITE_P(
         ChatReplyCase{false, false, false, AIChatReply::Fallback, true}
     )
 );
-
-#pragma mark - Think Block Stripping
-
-static std::string stripThinkBlocks(const std::string& content) {
-    std::string result = content;
-    size_t start, end;
-    while ((start = result.find("<think>")) != std::string::npos) {
-        end = result.find("</think>", start);
-        if (end == std::string::npos) break;
-        result.erase(start, end + 8 - start);
-    }
-    size_t pos = result.find_first_not_of(" \t\n\r");
-    if (pos != std::string::npos) {
-        result = result.substr(pos);
-        pos = result.find_last_not_of(" \t\n\r");
-        if (pos != std::string::npos) result = result.substr(0, pos + 1);
-    }
-    if (result.empty()) return content;
-    return result;
-}
-
-TEST(AIThinkBlock, StripsSimpleThinkBlock) {
-    EXPECT_EQ(stripThinkBlocks("<think>reasoning</think>actual"), "actual");
-}
-
-TEST(AIThinkBlock, StripsThinkBlockWithNewlines) {
-    EXPECT_EQ(stripThinkBlocks("<think>\nreasoning\n</think>\ncontent"), "content");
-}
-
-TEST(AIThinkBlock, NoThinkBlock) {
-    EXPECT_EQ(stripThinkBlocks("hello world"), "hello world");
-}
-
-TEST(AIThinkBlock, ThinkBlockOnlyReturnsOriginal) {
-    std::string input = "<think>reasoning</think>";
-    EXPECT_EQ(stripThinkBlocks(input), input);
-}
-
-TEST(AIThinkBlock, MultipleThinkBlocks) {
-    EXPECT_EQ(stripThinkBlocks("<think>first</think>middle<think>second</think>end"), "middleend");
-}
-
-TEST(AIThinkBlock, LeadingWhitespacePreserved) {
-    EXPECT_EQ(stripThinkBlocks("  <think>reasoning</think>content"), "content");
-}
-
-TEST(AIThinkBlock, TrailingNewlinesBeforeContent) {
-    EXPECT_EQ(stripThinkBlocks("<think>reasoning</think>\n\ncontent"), "content");
-}
-
-TEST(AIThinkBlock, UnclosedThinkBlock) {
-    EXPECT_EQ(stripThinkBlocks("<think>unclosed"), "<think>unclosed");
-}
-
-TEST(AIThinkBlock, EmptyContent) {
-    EXPECT_EQ(stripThinkBlocks(""), "");
-}
-
-TEST(AIThinkBlock, NoContentAfterStripping) {
-    std::string input = "<think>only</think>";
-    EXPECT_EQ(stripThinkBlocks(input), input);
-}

@@ -6,6 +6,7 @@
 #pragma once
 
 #include <gtest/gtest.h>
+#include <string>
 #include "behavior.h"
 #include "goose.h"
 #include "config.h"
@@ -16,10 +17,18 @@
 #include "behaviors/states/pomodoro_state.h"
 #include "items.h"
 
+// Distinct phase lengths, so a timer reading another phase's is seen.
+static inline void UseDistinctPhaseMinutes() {
+    g_config.behaviors.pomodoro.workMinutes = 26;
+    g_config.behaviors.pomodoro.breakMinutes = 6;
+    g_config.behaviors.pomodoro.longBreakMinutes = 16;
+}
+
 struct MockPomoRenderer : public IRenderer {
     int saveCount = 0, restoreCount = 0;
     int roundedRectCount = 0;
     int textCount = 0;
+    std::string firstText;  // the timer is drawn first, before any Zzz
     int setAlphaCount = 0;
     float measureTextReturn = 50.0f;
 
@@ -38,7 +47,9 @@ struct MockPomoRenderer : public IRenderer {
     int imageCount = 0;
     void DrawImage(void*, RenderRect) override { ++imageCount; }
     bool GetImageSize(void* img, float* w, float* h) override { if (img && w && h) { *w = 30; *h = 30; return true; } return false; }
-    void DrawText(const char*, RenderPoint, RenderColor, float) override { ++textCount; }
+    void DrawText(const char* text, RenderPoint, RenderColor, float) override {
+        if (textCount++ == 0) firstText = text;
+    }
     float MeasureText(const char*, float) override { return measureTextReturn; }
     void SetAlpha(float) override { ++setAlphaCount; }
 };
