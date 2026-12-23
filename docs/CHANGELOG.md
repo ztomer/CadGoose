@@ -1,5 +1,9 @@
 # Changelog
 
+## December 23, 2026 — The compiler cache reads the real compiler
+
+- **An Xcode update no longer gets the old clang's objects from ccache (CG.CCACHECOMPILERCHECK).** ccache's default check reads the mtime of the compiler it is given, on macOS the `/usr/bin/c++` shim, which an Xcode update leaves alone; a clean build refilled itself with the old objects. The launcher is now `ccache compiler_check=content extra_files_to_hash=<the clang xcrun finds>` for all four languages, so the key holds the real compiler's bytes. It is read per compile (a stat, through ccache's inode cache), not once at configure: Xcode's clang keeps its build date, so an update would not reconfigure a build tree younger than that. `tests/profiling/test_build_cache_keys.sh` swaps the compiler behind a planted shim for another of the same size and mtime: hits and misses went 1/1 to 2/1 (the stale object served) before, 1/1 to 1/2 now. The first build after this change is a cold one.
+
 ## December 2, 2026 — A release tag names the version its commit declares
 
 - **`.gatesrc` declares `GOH_TAG_VERSION_SOURCES='changelog:docs/CHANGELOG.md'` (CG.TAGVERSRC).** goh's push gate now reads a two-part `vX.Y` as a release tag (GOH.TWOPARTTAG) and refused one with "NO version source declares a version", since CadGoose's version is its tag. The release commit declares it in the `## vX.Y` heading `scripts/ship_release.sh` cuts; `TagVersionSourceTest` in `tests/tools/test_ship_release.py` runs the kit's live cut with the real `.gatesrc`, tags it, and has `goh tag-version` pass `v1.84` and refuse a tag the commit does not name.

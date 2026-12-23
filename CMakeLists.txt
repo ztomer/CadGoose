@@ -83,14 +83,26 @@ if(CODE_COVERAGE AND APPLE)
     set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -fprofile-instr-generate" CACHE STRING "Linker flags" FORCE)
 endif()
 
+# ccache reads the compiler's own bytes (CG.CCACHECOMPILERCHECK). By default it reads the mtime
+# of the compiler it is given, which on macOS is the /usr/bin/c++ shim: an Xcode update leaves
+# that alone, and the old clang's objects were served to the new one, clean builds included. So
+# the clang behind the shim is hashed too. Per compile, not once per configure: an Xcode update
+# keeps clang's build date, older than build.ninja, so nothing would reconfigure. It costs a
+# stat: ccache remembers a file's hash by inode, mtime and ctime (its inode cache).
 find_program(CCACHE_PROGRAM ccache)
 if(CCACHE_PROGRAM)
-    message(STATUS "ccache found: ${CCACHE_PROGRAM}")
-    set(CMAKE_C_COMPILER_LAUNCHER "${CCACHE_PROGRAM}")
-    set(CMAKE_CXX_COMPILER_LAUNCHER "${CCACHE_PROGRAM}")
+    set(CG_LAUNCHER "${CCACHE_PROGRAM}" compiler_check=content)
+    if(CMAKE_HOST_APPLE)
+        find_program(XCRUN_PROGRAM xcrun REQUIRED)
+        execute_process(COMMAND "${XCRUN_PROGRAM}" -f clang OUTPUT_VARIABLE CG_REAL_CLANG
+            OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+        list(APPEND CG_LAUNCHER "extra_files_to_hash=${CG_REAL_CLANG}")
+    endif()
+    message(STATUS "Compiler launcher: ${CG_LAUNCHER}")
     # ObjC++ (the macOS platform layer, ~140 TUs) had none and recompiled every build.
-    set(CMAKE_OBJCXX_COMPILER_LAUNCHER "${CCACHE_PROGRAM}")
-    set(CMAKE_OBJC_COMPILER_LAUNCHER "${CCACHE_PROGRAM}")
+    foreach(CG_LANG IN ITEMS C CXX OBJC OBJCXX)
+        set(CMAKE_${CG_LANG}_COMPILER_LAUNCHER "${CG_LAUNCHER}")
+    endforeach()
 endif()
 
 if(APPLE)
