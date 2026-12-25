@@ -1,5 +1,11 @@
 # Changelog
 
+## December 25, 2026 — One file that cannot be copied does not lose the settings
+
+- **The move to the app's own settings folder leaves out what it cannot copy (CG.SETTINGSMOVEFAILS).** One dead link, socket or unreadable file in the old shared folder used to stop the whole move without a word. Such an entry is now left out and named in the session log; the rest arrives. Links to folders stay links.
+- **A move that failed is tried again.** Only an unreadable `config.toml` (or old folder) fails it now. The crash logger's `logs/` in the new folder used to count as "moved", so the app stayed on its defaults for good. Done now means: the new folder holds the marker `.settings-moved` or a `config.toml`. The next try adds what is missing and writes over nothing. Someone who changes a setting after a failed move has settings of their own, and the old ones are not taken any more; the log line says so.
+- **What the move has to say reaches the log.** It runs before stderr goes to the session log, so its words are kept and the crash logger prints them. `CrashLogger.TheSessionLogSaysWhatTheMoveDid` reads the log of three whole starts in a planted home.
+
 ## December 23, 2026 — The MCP server's stop is tested by its order, not by 2000 cycles
 
 - **`McpServerTest.StopClosesTheListenerOnlyAfterItsThreadIsDone` replaces the long loop (CG.TAUDMCPCYCLES).** The server from before the G0.13 fix hung 6 times in 1,044,205 start/stop cycles, so 2000 cycles would have seen it about once in 90 runs, and seeing it reliably takes some 800,000. The new test holds the server thread on an unfinished request, queues a second client and stops the server: the queued client must not see the listener close before the thread is done. With the old server it is red 50 of 50 runs.

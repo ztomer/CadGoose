@@ -58,7 +58,8 @@ tools/gate.sh [--staged|--full]             # house gates; --full = the CI copy 
   `./config/config.toml` when it exists, else
   `~/Library/Application Support/com.desktoppad.CadGoose` (the bundle id is in
   `include/app_identity.h`; the older shared `.../CadGoose` is copied into it
-  once, on the first launch). Crash backtraces go to `crash-<ts>.log`; headless
+  once; the move is done when the new folder holds `.settings-moved` or a
+  `config.toml`, else the next start tries again). Crash backtraces go to `crash-<ts>.log`; headless
   stderr goes to `session-<ts>.log`.
 - **Tests in CI** run with the `--gtest_filter` defined once in
   `tests/gtest_ci_filter.txt`; `scripts/run_tests_ci.sh` and `cmake/Tests.cmake`

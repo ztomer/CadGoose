@@ -94,6 +94,11 @@ std::optional<fs::path> Config_ExchangeDirOverride(std::optional<fs::path> dir) 
     return dir;
 }
 
+const std::string& Config_MigrationReport() {
+    static const std::string s_said = MigrateLegacySettings();  // once per process
+    return s_said;
+}
+
 std::filesystem::path ConfigDirPath() {
     {
         std::lock_guard<std::mutex> lock(g_configDirOverrideMutex);
@@ -101,11 +106,8 @@ std::filesystem::path ConfigDirPath() {
     }
     // The one-time migration of the shared settings directory runs HERE, at the
     // first resolution of the app's own directory, so that no path can be
-    // used before it. The crash logger creates <dir>/logs, and a directory that
-    // already exists is a directory the migration must not touch, so a later
-    // call site would be too late (ROADMAP D1.1).
-    static std::once_flag s_migrationOnce;
-    std::call_once(s_migrationOnce, [] { MigrateLegacySettings(); });
+    // used, and no settings saved, before it (ROADMAP D1.1).
+    Config_MigrationReport();
     return ResolveConfigDir(ConfigDirSources_FromProcess());
 }
 

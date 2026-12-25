@@ -2,6 +2,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <string>
 #include "config.h"
 #include "app_identity.h"
@@ -44,6 +45,39 @@ std::string ReadFile(const fs::path& file) {
     std::ifstream in(file);
     return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
 }
+
+// Every entry below `dir`: its kind, its content or link target, and when it
+// was last written. Two equal snapshots are an unchanged directory.
+std::map<std::string, std::string> Snapshot(const fs::path& dir) {
+    std::map<std::string, std::string> out;
+    for (const auto& entry : fs::recursive_directory_iterator(dir)) {
+        std::string what;
+        if (entry.is_symlink()) {
+            what = "link " + fs::read_symlink(entry.path()).string();
+        } else {
+            what = entry.is_directory() ? "dir" : "file " + ReadFile(entry.path());
+            what += " " + std::to_string(static_cast<long long>(
+                              entry.last_write_time().time_since_epoch().count()));
+        }
+        out[entry.path().lexically_relative(dir).string()] = what;
+    }
+    return out;
+}
+
+// One test's shared directory and this app's own, side by side.
+struct TwoDirs {
+    OwnedTempDir root;
+    fs::path legacy = root.path / "CadGoose";
+    fs::path mine = root.path / "com.desktoppad.CadGoose";
+
+    // Nothing but the two directories: no staging directory left behind.
+    bool NothingLeftBeside() const {
+        for (const auto& entry : fs::directory_iterator(root.path)) {
+            if (entry.path() != legacy && entry.path() != mine) return false;
+        }
+        return true;
+    }
+};
 
 }  // namespace
 
@@ -188,6 +222,154 @@ TEST(ConfigMigration, ModelWeightsAreLinkedNotCopied) {
     EXPECT_EQ(fs::read_symlink(mine / "Models"), legacy / "Models");
     // The weights are where they were: nothing was copied.
     EXPECT_TRUE(fs::exists(legacy / "Models" / "model.mlmodelc" / "weights.bin"));
+}
+
+// One entry that cannot be copied costs that entry, not the settings
+// (CG.SETTINGSMOVEFAILS): it is left out and named.
+TEST(ConfigMigration, AnEntryThatCannotBeCopiedIsLeftOutAndNamed) {
+    TwoDirs d;
+    ASSERT_FALSE(d.root.path.empty());
+    WriteFile(d.legacy / "config.toml", "shared\n");
+    WriteFile(d.legacy / "themes" / "gangland.toml", "theme\n");
+    fs::create_symlink(d.root.path / "gone", d.legacy / "looks.txt");
+    fs::create_symlink(d.root.path / "gone", d.legacy / "themes" / "dead.toml");
+    const auto before = Snapshot(d.legacy);
+
+    std::string said;
+    EXPECT_EQ(MigrateLegacyConfigDir(d.legacy, d.mine, &said), ConfigMigrationOutcome::kMigrated);
+
+    EXPECT_EQ(ReadFile(d.mine / "config.toml"), "shared\n");
+    EXPECT_EQ(ReadFile(d.mine / "themes" / "gangland.toml"), "theme\n");
+    EXPECT_NE(said.find("looks.txt"), std::string::npos) << said;
+    EXPECT_NE(said.find("themes/dead.toml"), std::string::npos) << said;
+    EXPECT_EQ(Snapshot(d.legacy), before);
+    EXPECT_TRUE(d.NothingLeftBeside());
+}
+
+// The settings file is the one entry the move cannot do without. The move that
+// failed on it says so and is tried again at the next start, although by then
+// the crash logger's logs/ and an empty themes/ stand in the new directory.
+TEST(ConfigMigration, AFailedMoveIsSaidAndTriedAgain) {
+    TwoDirs d;
+    ASSERT_FALSE(d.root.path.empty());
+    WriteFile(d.legacy / "themes" / "gangland.toml", "theme\n");
+    WriteFile(d.legacy / "TextMemes" / "one.txt", "meme\n");
+    // A dead link, not an unreadable file: root can read any file.
+    fs::create_symlink(d.root.path / "later.toml", d.legacy / "config.toml");
+    const auto before = Snapshot(d.legacy);
+
+    std::string said;
+    EXPECT_EQ(MigrateLegacyConfigDir(d.legacy, d.mine, &said), ConfigMigrationOutcome::kFailed);
+    EXPECT_NE(said.find("config.toml"), std::string::npos) << said;
+    EXPECT_NE(said.find("next start"), std::string::npos) << said;
+    EXPECT_FALSE(fs::exists(d.mine));
+    EXPECT_TRUE(d.NothingLeftBeside());
+
+    WriteFile(d.mine / "logs" / "session.log", "this run\n");
+    fs::create_directories(d.mine / "themes");
+    WriteFile(d.root.path / "later.toml", "shared\n");
+    EXPECT_EQ(MigrateLegacyConfigDir(d.legacy, d.mine, &said), ConfigMigrationOutcome::kMigrated);
+    EXPECT_EQ(ReadFile(d.mine / "config.toml"), "shared\n");
+    EXPECT_EQ(ReadFile(d.mine / "themes" / "gangland.toml"), "theme\n");
+    EXPECT_EQ(ReadFile(d.mine / "TextMemes" / "one.txt"), "meme\n");
+    EXPECT_EQ(ReadFile(d.mine / "logs" / "session.log"), "this run\n");
+    EXPECT_EQ(Snapshot(d.legacy), before);
+
+    // ...and that was the last time.
+    EXPECT_EQ(MigrateLegacyConfigDir(d.legacy, d.mine, &said),
+              ConfigMigrationOutcome::kNothingToMigrate);
+    EXPECT_EQ(said, "");
+}
+
+// Settings changed in this app after a failed move are this app's own: the
+// shared ones are not taken any more.
+TEST(ConfigMigration, OwnSettingsAfterAFailedMoveStand) {
+    TwoDirs d;
+    ASSERT_FALSE(d.root.path.empty());
+    fs::create_directories(d.legacy);
+    fs::create_symlink(d.root.path / "later.toml", d.legacy / "config.toml");
+    EXPECT_EQ(MigrateLegacyConfigDir(d.legacy, d.mine), ConfigMigrationOutcome::kFailed);
+
+    WriteFile(d.mine / "config.toml", "mine\n");
+    WriteFile(d.root.path / "later.toml", "shared\n");
+    EXPECT_EQ(MigrateLegacyConfigDir(d.legacy, d.mine), ConfigMigrationOutcome::kNothingToMigrate);
+    EXPECT_EQ(ReadFile(d.mine / "config.toml"), "mine\n");
+}
+
+// A move into a directory in use adds what is missing and writes over nothing.
+// Models/ is a link into the shared directory in the copy and may be a real
+// directory here: merging the two must not reach through the link and move the
+// shared weights out.
+TEST(ConfigMigration, MovingIntoADirectoryInUseKeepsWhatIsThere) {
+    TwoDirs d;
+    ASSERT_FALSE(d.root.path.empty());
+    WriteFile(d.legacy / "config.toml", "shared\n");
+    WriteFile(d.legacy / "themes" / "both.toml", "shared\n");
+    WriteFile(d.legacy / "themes" / "shared.toml", "shared\n");
+    WriteFile(d.legacy / "Models" / "weights.bin", "big\n");
+    WriteFile(d.mine / "themes" / "both.toml", "mine\n");
+    WriteFile(d.mine / "Models" / "own.bin", "own\n");
+    const auto before = Snapshot(d.legacy);
+
+    EXPECT_EQ(MigrateLegacyConfigDir(d.legacy, d.mine), ConfigMigrationOutcome::kMigrated);
+
+    EXPECT_EQ(ReadFile(d.mine / "config.toml"), "shared\n");
+    EXPECT_EQ(ReadFile(d.mine / "themes" / "both.toml"), "mine\n");
+    EXPECT_EQ(ReadFile(d.mine / "themes" / "shared.toml"), "shared\n");
+    EXPECT_EQ(ReadFile(d.mine / "Models" / "own.bin"), "own\n");
+    EXPECT_FALSE(fs::exists(d.mine / "Models" / "weights.bin"));
+    EXPECT_EQ(Snapshot(d.legacy), before);
+    EXPECT_TRUE(d.NothingLeftBeside());
+}
+
+// Deleting config.toml resets the app; it does not bring the shared settings
+// back.
+TEST(ConfigMigration, DeletingTheSettingsDoesNotMoveThemAgain) {
+    TwoDirs d;
+    ASSERT_FALSE(d.root.path.empty());
+    WriteFile(d.legacy / "config.toml", "shared\n");
+    EXPECT_EQ(MigrateLegacyConfigDir(d.legacy, d.mine), ConfigMigrationOutcome::kMigrated);
+    fs::remove(d.mine / "config.toml");
+    EXPECT_EQ(MigrateLegacyConfigDir(d.legacy, d.mine), ConfigMigrationOutcome::kNothingToMigrate);
+    EXPECT_FALSE(fs::exists(d.mine / "config.toml"));
+}
+
+// This app was here first and runs on its defaults (no config.toml). A shared
+// directory that appears later is the other app's, not this app's old one.
+TEST(ConfigMigration, ASharedDirectoryThatAppearsLaterIsNotTaken) {
+    TwoDirs d;
+    ASSERT_FALSE(d.root.path.empty());
+    fs::create_directories(d.mine / "logs");
+    EXPECT_EQ(MigrateLegacyConfigDir(d.legacy, d.mine), ConfigMigrationOutcome::kNothingToMigrate);
+    WriteFile(d.legacy / "config.toml", "the other app's\n");
+    EXPECT_EQ(MigrateLegacyConfigDir(d.legacy, d.mine), ConfigMigrationOutcome::kNothingToMigrate);
+    EXPECT_FALSE(fs::exists(d.mine / "config.toml"));
+}
+
+// Someone linked the two directories together: there is nothing to move, and
+// writing into one is writing into the other.
+TEST(ConfigMigration, OneDirectoryUnderTwoNamesIsLeftAlone) {
+    TwoDirs d;
+    ASSERT_FALSE(d.root.path.empty());
+    WriteFile(d.legacy / "themes" / "gangland.toml", "theme\n");
+    fs::create_directory_symlink(d.legacy, d.mine);
+    const auto before = Snapshot(d.legacy);
+    EXPECT_EQ(MigrateLegacyConfigDir(d.legacy, d.mine), ConfigMigrationOutcome::kNothingToMigrate);
+    EXPECT_EQ(Snapshot(d.legacy), before);
+}
+
+// A link to a directory is kept as a link: followed, one that points at its
+// own parent would be copied into itself until the path is too long.
+TEST(ConfigMigration, ALinkToADirectoryStaysALink) {
+    TwoDirs d;
+    ASSERT_FALSE(d.root.path.empty());
+    WriteFile(d.legacy / "config.toml", "shared\n");
+    WriteFile(d.legacy / "themes" / "gangland.toml", "theme\n");
+    fs::create_directory_symlink(".", d.legacy / "themes" / "loop");
+
+    EXPECT_EQ(MigrateLegacyConfigDir(d.legacy, d.mine), ConfigMigrationOutcome::kMigrated);
+    EXPECT_EQ(ReadFile(d.mine / "config.toml"), "shared\n");
+    EXPECT_EQ(fs::read_symlink(d.mine / "themes" / "loop"), fs::path("."));
 }
 
 // The decision the running app makes at startup: the shared directory is

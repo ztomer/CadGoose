@@ -169,26 +169,33 @@ std::filesystem::path ResolveConfigDir(const ConfigDirSources& src);
 
 // What the one-time migration of the shared directory did.
 enum class ConfigMigrationOutcome {
-    kNothingToMigrate,  // no shared directory, or this app's own already exists
+    kNothingToMigrate,  // no shared directory, or it was done, or this app has its own settings
     kMigrated,          // the shared settings are now in this app's own directory
-    kFailed,            // the copy failed; the app runs on its defaults
+    kFailed,            // it did not work; the app runs on its defaults, the next start tries again
 };
 
 // Copy the shared directory's settings into this app's own directory, once.
 //
-// The shared directory is left where it is: the app that still reads it needs
-// it. This app's own directory is created by the copy, so "it already exists"
-// is the marker that says the migration is done, and nothing is touched then.
+// The shared directory is left as it is: the app that still reads it needs it.
+// The migration is done when this app's own directory holds the marker file the
+// copy leaves, or a config.toml; nothing is touched then. An entry that cannot
+// be copied is left out; only config.toml itself makes the migration fail.
+// `said` gets the words for the log: what was left out, or why it failed.
+// Empty when there was nothing to migrate.
 ConfigMigrationOutcome MigrateLegacyConfigDir(const std::filesystem::path& legacyDir,
-                                              const std::filesystem::path& newDir);
+                                              const std::filesystem::path& newDir,
+                                              std::string* said = nullptr);
 
 // Run the migration for the running app, if there is a shared directory to
 // migrate from. Called once per process, at the first resolution of the app's
-// settings directory.
-void MigrateLegacySettings();
+// settings directory. Returns the words for the log.
+std::string MigrateLegacySettings();
 // ...for these sources, so the decision can be tested without touching the
 // process environment (ROADMAP G0.12).
-void MigrateLegacySettings(const ConfigDirSources& src);
+std::string MigrateLegacySettings(const ConfigDirSources& src);
+// What this process's migration said; runs it if no path was resolved yet. The
+// crash logger prints it, once stderr goes to the session log.
+const std::string& Config_MigrationReport();
 
 // Thread-safe in-process override that wins over every source above; the
 // seam tests use instead of mutating CADGOOSE_CONFIG_DIR mid-suite. Returns

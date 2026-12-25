@@ -273,12 +273,27 @@ TEST(CursorState, HasPos) {
 #include "global_state_reset.h"
 
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <system_error>
 
 static int Finish(int rc, const CwdLeakGuard& cwdGuard);
 
+// A start of the app as far as the crash logger, for the test that reads its
+// session log (CrashLogger.TheSessionLogSaysWhatTheMoveDid). It resolves
+// the real settings directory below HOME, so it runs only when the caller has
+// named that HOME a second time: never by hand, never on someone's own home.
+static bool IsStartProbe() {
+    const char* home = getenv("HOME");
+    const char* planted = getenv("CADGOOSE_PROBE_HOME");
+    return home != nullptr && planted != nullptr && *home != '\0' && strcmp(home, planted) == 0;
+}
+
 int main(int argc, char **argv) {
+    if (IsStartProbe()) {
+        CrashLogger_Init();
+        return 0;
+    }
     // FIRST, before anything that might resolve a path — including
     // CrashLogger_Init(), which redirects stderr into ConfigDirPath()/logs and
     // used to create config/logs in the repo when run from the source tree.

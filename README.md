@@ -67,8 +67,9 @@ TOML file, hot-reloadable via command socket `get`/`set`:
 
 - macOS: `~/Library/Application Support/com.desktoppad.CadGoose/config.toml`
   (the app's own directory, named after its bundle id; the older shared
-  `~/Library/Application Support/CadGoose` is migrated into it once, on the
-  first launch)
+  `~/Library/Application Support/CadGoose` is copied into it once, on the first
+  launch; a file that cannot be copied is named in the session log, and when
+  the settings file itself cannot be, the next launch tries again)
 - Linux: `$XDG_CONFIG_HOME/desktop-goose/config.toml`
 - Dev override: `./config/config.toml` in working dir
 

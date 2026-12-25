@@ -134,6 +134,11 @@ void CrashLogger_Init() {
 #endif
 
     fprintf(stderr, "[CRASH] Crash logger active — logs in %s\n", g_logDir);
+
+    // The settings move ran inside ConfigDirPath() above, before stderr went to
+    // the session log: what it has to say is said here.
+    const std::string& moved = Config_MigrationReport();
+    if (!moved.empty()) fprintf(stderr, "[CONFIG] %s\n", moved.c_str());
 }
 
 const char* CrashLogger_LogDir() {

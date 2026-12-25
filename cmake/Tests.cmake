@@ -76,6 +76,7 @@ if(APPLE)
         tests/common/test_config_get_set.cpp
         tests/common/test_config_path.cpp
         tests/common/test_config_migration.cpp
+        tests/common/test_crash_logger.cpp
         tests/common/test_config_load_save.cpp
         tests/common/test_config_startup.cpp
         tests/common/test_config_schema.cpp
