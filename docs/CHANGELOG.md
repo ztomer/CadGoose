@@ -3,6 +3,7 @@
 ## December 25, 2026 — One of each on the desktop
 
 - **The ball rolls at its own speed (CG.WORLDTHINGS).** Every goose moved it once more in each frame: with one goose it ran at twice its speed, with three at four times. It is moved once now, so it looks slower than before. It rolls as far, and takes the time its settings say. Switched off while no goose is there, it goes as soon as the next one comes.
+- **Every goose eats every crumb (CG.WORLDTHINGS).** A new goose, or the switch turned off and on, emptied the list of crumbs and left their pictures: they lay there until they faded and nobody could eat them. And of several geese only the first ever ate. The crumb on the screen is the crumb now; there is no list beside it.
 
 ## December 25, 2026 — What does not work is gone
 

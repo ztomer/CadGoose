@@ -20,7 +20,6 @@
 void Jail_ResetForTest();
 void Portal_ResetForTest();
 void Presence_ResetForTest();
-void Breadcrumbs_ResetForTest();
 void Honcker_ResetForTest();
 void Toys_ResetForTest();
 void GooseSeparationCache_ResetForTest();

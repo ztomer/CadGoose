@@ -38,7 +38,7 @@ BreadcrumbActor::~BreadcrumbActor() {}
 void BreadcrumbActor::tick(WorldContext& ctx, double dt, double time) {
     (void)ctx; (void)dt;
     if (!m_active) return;
-    if (time - m_spawnTime > m_lifetime) m_active = false;
+    if (isExpired(time)) m_active = false;
 }
 
 void BreadcrumbActor::render(IRenderer* renderer) { (void)renderer; }

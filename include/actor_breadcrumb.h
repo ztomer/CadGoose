@@ -18,8 +18,7 @@ public:
     void render(IRenderer* renderer) override;
     bool isAlive() const override { return m_active; }
 
-    double spawnTime() const { return m_spawnTime; }
-    float lifetime() const { return m_lifetime; }
+    bool isExpired(double time) const { return time - m_spawnTime > m_lifetime; }
 
 private:
     static constexpr float CRUMB_SIZE = 85.0f;

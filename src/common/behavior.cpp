@@ -6,7 +6,6 @@
 #include "behavior.h"
 #include "behaviors/states/jail_state.h"
 #include "behaviors/states/ball_state.h"
-#include "behaviors/states/breadcrumb_state.h"
 #include "behaviors/states/health_state.h"
 #include "behaviors/states/anger_state.h"
 #include "behaviors/states/portal_state.h"
@@ -271,23 +270,6 @@ void KickBallFromGoose(BallState::Ball& ball, float gooseX, float gooseY, float 
         Vector2 dir = Vector2::Normalize({dx, dy});
         ball.vel.x = dir.x * kickForce;
         ball.vel.y = dir.y * kickForce;
-    }
-}
-
-// ===========================
-// Breadcrumb Physics
-// ===========================
-void UpdateCrumbPhysics(BreadCrumbState::Crumb& crumb, float globalScale, double dt) {
-    if (!crumb.active) return;
-
-    crumb.vel.y += DT_SCALED_GRAVITY(GRAVITY * 0.5f, dt);
-
-    crumb.pos.x += crumb.vel.x * dt;
-    crumb.pos.y += crumb.vel.y * dt;
-
-    crumb.lifetime -= dt;
-    if (crumb.lifetime <= 0) {
-        crumb.active = false;
     }
 }
 

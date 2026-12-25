@@ -2,26 +2,16 @@
 #define BREADCRUMB_STATE_H
 
 #include "behavior_state.h"
-#include "goose_math.h"
-#include <vector>
 
+// The key that drops crumbs, once for the desktop. The crumbs themselves are
+// the BreadcrumbActors in the actor list.
 struct BreadCrumbState : public BehaviorState {
-    struct Crumb {
-        Vector2 pos{0, 0};
-        Vector2 vel{0, 0};
-        float lifetime = 0;
-        bool active = true;
-    };
-    std::vector<Crumb> crumbs;
-    double lastThrowTime = 0;
-    bool isThrowing = false;
+    bool wasKeyDown = false;
+    double lastKeyCheck = 0;
 
     void Reset() override {
-        for (auto& crumb : crumbs) {
-            crumb.active = false;
-        }
-        lastThrowTime = 0;
-        isThrowing = false;
+        wasKeyDown = false;
+        lastKeyCheck = 0;
     }
 };
 

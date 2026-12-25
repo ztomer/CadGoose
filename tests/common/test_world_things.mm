@@ -139,3 +139,73 @@ TEST_F(WorldBallTest, SwitchedOffWithNoGooseItIsGoneWithTheNext) {
     Frame();
     EXPECT_EQ(Count(ActorType::Ball), 0);
 }
+
+// ---- Crumbs ----
+
+class WorldCrumbsTest : public WorldThingsTest {
+protected:
+    void SetUp() override {
+        WorldThingsTest::SetUp();
+        g_config.behaviors.fun.breadCrumbs = true;
+        AddGoose({200, 950});
+        Frame();
+    }
+    void DropAt(Vector2 pos) {
+        cursor.cursor.position = pos;
+        Press(Key(g_config.behaviors.breadCrumbs.hotkey));
+    }
+    static bool IsCrumbAt(Vector2 pos) {
+        auto& mgr = ActorManager::Instance();
+        for (int i = 0; i < mgr.totalCount(); ++i) {
+            Actor* a = mgr.getByIndex(i);
+            if (a->actorType() == ActorType::Breadcrumb && a->isActive() &&
+                Vector2::Distance(a->position().toVector2(), pos) < 1.0f) return true;
+        }
+        return false;
+    }
+};
+
+TEST_F(WorldCrumbsTest, CrumbsFromBeforeASecondGooseAreEatenByEitherOfThem) {
+    for (float x : {600.0f, 900.0f, 1200.0f}) DropAt({x, 300});
+    ASSERT_EQ(Count(ActorType::Breadcrumb), 3);
+
+    AddGoose({1700, 950});
+    Frame();
+    ASSERT_EQ(Count(ActorType::Breadcrumb), 3);
+
+    const std::vector<Goose*> geese = ActorManager::Instance().getGeese();
+    ASSERT_EQ(geese.size(), 2u);
+    geese[1]->pos = {900, 300};  // the second goose
+    Frame();
+    EXPECT_TRUE(geese[1]->isChewing);
+    EXPECT_FALSE(IsCrumbAt({900, 300}));
+
+    geese[0]->pos = {600, 300};
+    geese[1]->pos = {1700, 950};
+    Frame();
+    EXPECT_TRUE(geese[0]->isChewing);
+    EXPECT_FALSE(IsCrumbAt({600, 300}));
+    EXPECT_EQ(Count(ActorType::Breadcrumb), 1);
+}
+
+TEST_F(WorldCrumbsTest, CrumbsThatLieThroughASwitchOffAndOnAreEaten) {
+    DropAt({900, 300});
+    g_config.behaviors.fun.breadCrumbs = false;
+    Frame();
+    g_config.behaviors.fun.breadCrumbs = true;
+    Frame();
+    ASSERT_EQ(Count(ActorType::Breadcrumb), 1);
+
+    ActorManager::Instance().getGeese()[0]->pos = {900, 300};
+    Frame();
+    EXPECT_EQ(Count(ActorType::Breadcrumb), 0);
+}
+
+TEST_F(WorldCrumbsTest, AnExpiredCrumbIsNotEaten) {
+    g_config.behaviors.breadCrumbs.lifetime = 5.0f;
+    DropAt({900, 300});
+    ActorManager::Instance().getGeese()[0]->pos = {900, 300};
+    Frame(6.0);
+    EXPECT_FALSE(ActorManager::Instance().getGeese()[0]->isChewing);
+    EXPECT_EQ(Count(ActorType::Breadcrumb), 0);
+}

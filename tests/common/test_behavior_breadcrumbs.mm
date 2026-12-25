@@ -5,10 +5,10 @@
 #include "world.h"
 #include "cursor_io.h"
 #include "event_bus.h"
-#include "ring_buffer.h"
 #include "hotkey.h"
 #include "platform_input_mock.h"
 #include "actor.h"
+#include "actor_breadcrumb.h"
 
 struct MockCrumbCursorProvider : public ICursorProvider {
     CursorState cursor;
@@ -51,34 +51,36 @@ protected:
     MockCrumbCursorProvider mockCursor;
     ICursorProvider* savedProvider = nullptr;
 
+    static void LayCrumb(Vector2 pos, double time, float lifetime) {
+        ActorManager::Instance().add(new BreadcrumbActor(pos, time, lifetime));
+    }
     void populateCrumbs(int count, double time, float lifetime = 10.0f) {
-        for (int i = 0; i < count; i++) {
-            Crumbs crumb;
-            crumb.pos = {100.0f + i * 10.0f, 200.0f};
-            crumb.time = time;
-            crumb.lifetime = lifetime;
-            crumb.eaten = false;
-            g_world.crumbs.push(crumb);
+        for (int i = 0; i < count; i++) LayCrumb({100.0f + i * 10.0f, 200.0f}, time, lifetime);
+    }
+    // Where the crumbs lie, the oldest first.
+    static std::vector<Vector2> Crumbs() {
+        std::vector<Vector2> lying;
+        auto& mgr = ActorManager::Instance();
+        for (int i = 0; i < mgr.totalCount(); ++i) {
+            Actor* a = mgr.getByIndex(i);
+            if (a->actorType() == ActorType::Breadcrumb && a->isActive()) lying.push_back(a->position().toVector2());
         }
+        return lying;
     }
 
     Goose* goose;
     BehaviorContext ctx{};
 };
 
-TEST_F(BehaviorBreadcrumbsTest, Init) {
+TEST_F(BehaviorBreadcrumbsTest, InitLeavesTheCrumbsThatLieThere) {
     auto* b = BehaviorRegistry::Instance().Get("breadcrumbs");
     ASSERT_NE(b, nullptr);
 
-    Crumbs testCrumb;
-    testCrumb.pos = {10, 20};
-    testCrumb.time = 50;
-    testCrumb.lifetime = 5;
-    g_world.crumbs.push(testCrumb);
+    LayCrumb({10, 20}, 50, 5);
 
     b->init(ctx);
 
-    EXPECT_TRUE(g_world.crumbs.empty());
+    EXPECT_EQ(Crumbs().size(), 1u);
 }
 
 TEST_F(BehaviorBreadcrumbsTest, TickThrottle) {
@@ -86,15 +88,15 @@ TEST_F(BehaviorBreadcrumbsTest, TickThrottle) {
     ASSERT_NE(b, nullptr);
     b->init(ctx);
 
-    goose->pos = {500, 500};
-
+    PlatformInputMock_SetKeyState(KeyNameToKeyCode(ConfigString_Get(g_config.behaviors.breadCrumbs.hotkey)), true);
     b->tick(goose, ctx, 0.016, 100.0);
+    ASSERT_EQ(Crumbs().size(), 1u);
 
-    goose->pos = {600, 600};
-
+    mockCursor.set(200, 0);
     b->tick(goose, ctx, 0.016, 100.001);
-
-    EXPECT_TRUE(g_world.crumbs.empty());
+    EXPECT_EQ(Crumbs().size(), 1u);  // too soon for another look at the key
+    b->tick(goose, ctx, 0.016, 100.02);
+    EXPECT_EQ(Crumbs().size(), 2u);
 }
 
 TEST_F(BehaviorBreadcrumbsTest, RenderNoop) {
@@ -108,16 +110,11 @@ TEST_F(BehaviorBreadcrumbsTest, GooseEatsNearbyCrumb) {
     ASSERT_NE(b, nullptr);
     b->init(ctx);
 
-    Crumbs crumb;
-    crumb.pos = {500, 500};
-    crumb.time = 95;
-    crumb.lifetime = 20.0f;
-    crumb.eaten = false;
-    g_world.crumbs.push(crumb);
+    LayCrumb({500, 500}, 95, 20.0f);
 
     b->tick(goose, ctx, 0.016, 100.0);
 
-    EXPECT_TRUE(g_world.crumbs.empty());
+    EXPECT_TRUE(Crumbs().empty());
 }
 
 TEST_F(BehaviorBreadcrumbsTest, GooseDoesNotEatFarCrumb) {
@@ -125,17 +122,11 @@ TEST_F(BehaviorBreadcrumbsTest, GooseDoesNotEatFarCrumb) {
     ASSERT_NE(b, nullptr);
     b->init(ctx);
 
-    Crumbs crumb;
-    crumb.pos = {1000, 1000};
-    crumb.time = 95;
-    crumb.lifetime = 20.0f;
-    crumb.eaten = false;
-    g_world.crumbs.push(crumb);
+    LayCrumb({1000, 1000}, 95, 20.0f);
 
     b->tick(goose, ctx, 0.016, 100.0);
 
-    ASSERT_FALSE(g_world.crumbs.empty());
-    EXPECT_FALSE(g_world.crumbs.front().eaten);
+    ASSERT_FALSE(Crumbs().empty());
 }
 
 TEST_F(BehaviorBreadcrumbsTest, MaxCrumbsEnforced) {
@@ -146,9 +137,9 @@ TEST_F(BehaviorBreadcrumbsTest, MaxCrumbsEnforced) {
     size_t maxCrumbs = (size_t)g_config.behaviors.breadCrumbs.maxCrumbs;
     populateCrumbs((int)(maxCrumbs * 2), 95, 20.0f);
 
-    b->tick(goose, ctx, 0.016, 200.0);
+    b->tick(goose, ctx, 0.016, 100.0);
 
-    EXPECT_LE(g_world.crumbs.size(), maxCrumbs);
+    EXPECT_EQ(Crumbs().size(), maxCrumbs);
 }
 
 TEST_F(BehaviorBreadcrumbsTest, ExpiredCrumbsCleaned) {
@@ -160,7 +151,7 @@ TEST_F(BehaviorBreadcrumbsTest, ExpiredCrumbsCleaned) {
 
     b->tick(goose, ctx, 0.016, 200.0);
 
-    EXPECT_TRUE(g_world.crumbs.empty());
+    EXPECT_TRUE(Crumbs().empty());
 }
 
 TEST_F(BehaviorBreadcrumbsTest, EatenCrumbsPopped) {
@@ -170,23 +161,13 @@ TEST_F(BehaviorBreadcrumbsTest, EatenCrumbsPopped) {
 
     goose->pos = {500, 500};
 
-    Crumbs crumb1;
-    crumb1.pos = {500, 500};
-    crumb1.time = 95;
-    crumb1.lifetime = 20.0f;
-    crumb1.eaten = false;
-    g_world.crumbs.push(crumb1);
+    LayCrumb({500, 500}, 95, 20.0f);
 
-    Crumbs crumb2;
-    crumb2.pos = {600, 600};
-    crumb2.time = 95;
-    crumb2.lifetime = 20.0f;
-    crumb2.eaten = false;
-    g_world.crumbs.push(crumb2);
+    LayCrumb({600, 600}, 95, 20.0f);
 
     b->tick(goose, ctx, 0.016, 100.0);
 
-    EXPECT_EQ(g_world.crumbs.size(), (size_t)1);
+    EXPECT_EQ(Crumbs().size(), (size_t)1);
 }
 
 TEST_F(BehaviorBreadcrumbsTest, NoCursorProvider) {
@@ -200,7 +181,7 @@ TEST_F(BehaviorBreadcrumbsTest, NoCursorProvider) {
 
     b->tick(goose, ctx, 0.016, 100.0);
 
-    EXPECT_TRUE(g_world.crumbs.empty());
+    EXPECT_TRUE(Crumbs().empty());
 }
 
 TEST_F(BehaviorBreadcrumbsTest, CursorNoPosition) {
@@ -215,7 +196,7 @@ TEST_F(BehaviorBreadcrumbsTest, CursorNoPosition) {
 
     b->tick(goose, ctx, 0.016, 100.0);
 
-    EXPECT_TRUE(g_world.crumbs.empty());
+    EXPECT_TRUE(Crumbs().empty());
 }
 
 TEST_F(BehaviorBreadcrumbsTest, KeyPressDropsFirstCrumb) {
@@ -229,10 +210,9 @@ TEST_F(BehaviorBreadcrumbsTest, KeyPressDropsFirstCrumb) {
 
     b->tick(goose, ctx, 0.016, 100.0);
 
-    EXPECT_FALSE(g_world.crumbs.empty());
-    EXPECT_FLOAT_EQ(g_world.crumbs.front().pos.x, 300);
-    EXPECT_FLOAT_EQ(g_world.crumbs.front().pos.y, 400);
-    EXPECT_FALSE(g_world.crumbs.front().eaten);
+    EXPECT_FALSE(Crumbs().empty());
+    EXPECT_FLOAT_EQ(Crumbs().front().x, 300);
+    EXPECT_FLOAT_EQ(Crumbs().front().y, 400);
 }
 
 TEST_F(BehaviorBreadcrumbsTest, KeyHoldDragDropsAdditionalCrumbs) {
@@ -245,14 +225,14 @@ TEST_F(BehaviorBreadcrumbsTest, KeyHoldDragDropsAdditionalCrumbs) {
     PlatformInputMock_SetKeyState(keyCode, true);
 
     b->tick(goose, ctx, 0.016, 100.0);
-    ASSERT_EQ(g_world.crumbs.size(), (size_t)1);
+    ASSERT_EQ(Crumbs().size(), (size_t)1);
 
     mockCursor.set(200, 100);
     b->tick(goose, ctx, 0.016, 101.0);
 
-    EXPECT_EQ(g_world.crumbs.size(), (size_t)2);
-    EXPECT_FLOAT_EQ(g_world.crumbs.back().pos.x, 200);
-    EXPECT_FLOAT_EQ(g_world.crumbs.back().pos.y, 100);
+    EXPECT_EQ(Crumbs().size(), (size_t)2);
+    EXPECT_FLOAT_EQ(Crumbs().back().x, 200);
+    EXPECT_FLOAT_EQ(Crumbs().back().y, 100);
 }
 
 // Every dropped crumb has a sprite (a BreadcrumbActor). Whatever retires the
@@ -293,7 +273,7 @@ TEST_F(BehaviorBreadcrumbsTest, EatingACrumbRetiresItsSprite) {
     goose->pos = {300, 400};
     b->tick(goose, ctx, 0.016, 101.0);
 
-    EXPECT_TRUE(g_world.crumbs.empty());
+    EXPECT_TRUE(Crumbs().empty());
     EXPECT_EQ(ActiveCrumbSpritesAt(300, 400), 0);
 }
 
@@ -312,7 +292,7 @@ TEST_F(BehaviorBreadcrumbsTest, TheCapRetiresTheOldestCrumbsSprite) {
     mockCursor.set(next, 100);
     b->tick(goose, ctx, 0.016, 101.0);
 
-    ASSERT_EQ(g_world.crumbs.size(), (size_t)1);
+    ASSERT_EQ(Crumbs().size(), (size_t)1);
     EXPECT_EQ(ActiveCrumbSpritesAt(100, 100), 0) << "the pushed-out crumb's sprite";
     EXPECT_EQ(ActiveCrumbSpritesAt(next, 100), 1) << "the surviving crumb's sprite";
 }

@@ -51,7 +51,7 @@ void BreadcrumbActor::tick(WorldContext& ctx, double dt, double time) {
     (void)dt;
     if (!m_active) return;
 
-    if (time - m_spawnTime > m_lifetime) {
+    if (isExpired(time)) {
         m_active = false;
     }
 }

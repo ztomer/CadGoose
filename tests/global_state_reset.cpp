@@ -106,7 +106,6 @@ void GlobalState_Restore() {
     Jail_ResetForTest();
     Portal_ResetForTest();
     Presence_ResetForTest();
-    Breadcrumbs_ResetForTest();
     Honcker_ResetForTest();
     Toys_ResetForTest();
     GooseSeparationCache_ResetForTest();

@@ -36,26 +36,17 @@ struct Footprint {
     float lifetime;
 };
 
-struct Crumbs {
-    Vector2 pos;
-    double time;
-    float lifetime;
-    bool eaten = false;
-};
-
 // Leaf / LeafPile types now live in actor_leafpile.h (LeafParticle) — the
 // LeafPileActor owns particle simulation; world.h no longer carries the legacy
 // value-type Leaf / LeafPile.
 
 constexpr size_t kMaxFootprints = 500;
-constexpr size_t kMaxCrumbs = 200;
 constexpr size_t kMaxJails = 10;
 
 struct WorldContext {
     // Geese are now owned by ActorManager — query via ActorManager::Instance().getGeese()
     std::list<MonitorInfo> monitors;
     RingBuffer<Footprint, kMaxFootprints> footprints;
-    RingBuffer<Crumbs, kMaxCrumbs> crumbs;
     // LeafPiles are owned by ActorManager (LeafPileActor) — query via countByType("leafpile") etc.
 
 

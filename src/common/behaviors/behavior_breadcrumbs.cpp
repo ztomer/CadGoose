@@ -8,137 +8,106 @@
 #include "cursor_io.h"
 #include "hotkey.h"
 #include "hotkey_cache.h"
-#include "renderer_interface.h"
-#include "render_colors.h"
-#include "ring_buffer.h"
 #include "actor.h"
 #include "actor_breadcrumb.h"
 #include "platform_input.h"
-#include <cmath>
+#include <vector>
 
-static bool s_wasKeyDown = false;
-static double s_lastKeyCheck = 0;
-static int s_nextCrumbId = 0;
+static constexpr double kKeyCheckSeconds = 0.016;
 
 static void LogCrumb(const char* msg) {
     fprintf(stderr, "[Breadcrumbs] %s\n", msg);
 }
 
-// Deactivate the BreadcrumbActor matching a crumb position.
-static void deactivateCrumbActor(const Vector2& crumbPos) {
+// The crumbs that lie about, the oldest first.
+static std::vector<BreadcrumbActor*> LyingCrumbs() {
+    std::vector<BreadcrumbActor*> crumbs;
     auto& mgr = ActorManager::Instance();
-    for (int i = mgr.totalCount() - 1; i >= 0; i--) {
+    for (int i = 0; i < mgr.totalCount(); ++i) {
         Actor* a = mgr.getByIndex(i);
-        if (a && a->actorType() == ActorType::Breadcrumb &&
-            a->position().x == crumbPos.x && a->position().y == crumbPos.y) {
-            a->setActive(false);
-            break;
+        if (a && a->isActive() && a->actorType() == ActorType::Breadcrumb) {
+            crumbs.push_back(static_cast<BreadcrumbActor*>(a));
         }
     }
+    return crumbs;
 }
 
-static void ResetState() {
-    s_wasKeyDown = false;
-    s_lastKeyCheck = 0;
-    s_nextCrumbId = 0;
+static void DropCrumb(Vector2 pos, double time) {
+    ActorManager::Instance().add(new BreadcrumbActor(pos, time, g_config.behaviors.breadCrumbs.lifetime));
+    EventBus::Instance().Publish(BreadcrumbDroppedEvent{pos.x, pos.y});
 }
 
-#ifdef CG_TEST_SEAMS
-void Breadcrumbs_ResetForTest() { ResetState(); }
-#endif
-
-static void init(BehaviorContext& ctx) {
-    ResetState();
-    g_world.crumbs.clear();
-    (void)ctx;
-}
-
-static void tick(Goose* goose, BehaviorContext& ctx, double dt, double time) {
-    (void)ctx; (void)dt;
-
-    if (time - s_lastKeyCheck < 0.016) return;
-    s_lastKeyCheck = time;
-
+static void DropByKey(Goose* goose, BreadCrumbState& state, double time) {
     if (!g_cursorProvider) return;
     CursorState cs = g_cursorProvider->Read();
     if (!cs.hasPos()) return;
     Vector2 cursorPos = cs.position;
-    int keyCode = Hotkey_KeyCode(HotkeyId::Breadcrumbs);
-    bool keyDown = Platform_IsKeyPressed(keyCode);
+    bool keyDown = Platform_IsKeyPressed(Hotkey_KeyCode(HotkeyId::Breadcrumbs));
 
-    if (keyDown && !s_wasKeyDown) {
-        s_wasKeyDown = true;
-        Crumbs crumb;
-        crumb.pos = cursorPos;
-        crumb.time = time;
-        crumb.lifetime = g_config.behaviors.breadCrumbs.lifetime;
-        g_world.crumbs.push(crumb);
-        // Create BreadcrumbActor
-        BreadcrumbActor* actor = new BreadcrumbActor(cursorPos, time, crumb.lifetime);
-        ActorManager::Instance().add(actor);
-        EventBus::Instance().Publish(BreadcrumbDroppedEvent{cursorPos.x, cursorPos.y});
+    if (keyDown && !state.wasKeyDown) {
+        DropCrumb(cursorPos, time);
         LogCrumb("first crumb dropped");
         goose->onHonk();
-    } else if (!keyDown) {
-        if (s_wasKeyDown) LogCrumb("key released");
-        s_wasKeyDown = false;
+    } else if (!keyDown && state.wasKeyDown) {
+        LogCrumb("key released");
     }
+    state.wasKeyDown = keyDown;
 
-    if (keyDown && !g_world.crumbs.empty()) {
-        Crumbs& last = g_world.crumbs.back();
-        float dist = std::hypot(cursorPos.x - last.pos.x, cursorPos.y - last.pos.y);
-        if (dist >= g_config.behaviors.breadCrumbs.spawnDist) {
-            Crumbs crumb;
-            crumb.pos = cursorPos;
-            crumb.time = time;
-            crumb.lifetime = g_config.behaviors.breadCrumbs.lifetime;
-            g_world.crumbs.push(crumb);
-            // Create BreadcrumbActor
-            BreadcrumbActor* actor = new BreadcrumbActor(cursorPos, time, crumb.lifetime);
-            ActorManager::Instance().add(actor);
-            EventBus::Instance().Publish(BreadcrumbDroppedEvent{cursorPos.x, cursorPos.y});
+    if (keyDown) {
+        const auto crumbs = LyingCrumbs();
+        if (!crumbs.empty() && Vector2::Distance(cursorPos, crumbs.back()->position().toVector2()) >=
+                                   g_config.behaviors.breadCrumbs.spawnDist) {
+            DropCrumb(cursorPos, time);
         }
     }
 
-    int maxCrumbs = g_config.behaviors.breadCrumbs.maxCrumbs;
-    while (g_world.crumbs.size() > (size_t)maxCrumbs) {
-        Vector2 frontPos = g_world.crumbs.front().pos;
-        g_world.crumbs.pop();
-        deactivateCrumbActor(frontPos);
-    }
+    const auto crumbs = LyingCrumbs();
+    const size_t maxCrumbs = (size_t)g_config.behaviors.breadCrumbs.maxCrumbs;
+    for (size_t i = 0; i + maxCrumbs < crumbs.size(); ++i) crumbs[i]->setActive(false);
+}
 
-    while (!g_world.crumbs.empty() && time - g_world.crumbs.front().time > g_world.crumbs.front().lifetime) {
-        g_world.crumbs.pop();
-    }
-
+static void EatCrumb(Goose* goose, double time) {
     float eatRadius = g_config.render.footSize * 2.0f;
-    for (size_t i = 0; i < g_world.crumbs.size(); ++i) {
-        Crumbs& crumb = g_world.crumbs[i];
-        if (crumb.eaten) continue;
-        float dist = std::hypot(goose->pos.x - crumb.pos.x, goose->pos.y - crumb.pos.y);
-        if (dist < eatRadius) {
-            crumb.eaten = true;
-            deactivateCrumbActor(crumb.pos);
-            EventBus::Instance().Publish(ItemEatenEvent{goose->id, crumb.pos.x, crumb.pos.y, "breadcrumb"});
+    for (BreadcrumbActor* crumb : LyingCrumbs()) {
+        // Its own tick retires it too, but on Linux nothing ticks the actors.
+        if (crumb->isExpired(time)) {
+            crumb->setActive(false);
+            continue;
+        }
+        Vector2 pos = crumb->position().toVector2();
+        if (Vector2::Distance(goose->pos, pos) < eatRadius) {
+            crumb->setActive(false);
+            EventBus::Instance().Publish(ItemEatenEvent{goose->id, pos.x, pos.y, "breadcrumb"});
             g_assets.Bite();
             goose->isChewing = true;
             goose->chewingStartTime = time;
             break;
         }
     }
+}
 
-    while (!g_world.crumbs.empty() && g_world.crumbs.front().eaten) {
-        g_world.crumbs.pop();
+static void init(BehaviorContext& ctx) {
+    (void)ctx;
+}
+
+static void tick(Goose* goose, BehaviorContext& ctx, double dt, double time) {
+    (void)ctx; (void)dt;
+    // One key for all geese, read by the first of them in a frame.
+    auto* state = BehaviorStateManager::Instance().GetOrCreateWorld<BreadCrumbState>("breadcrumbs");
+    if (time - state->lastKeyCheck >= kKeyCheckSeconds) {
+        state->lastKeyCheck = time;
+        DropByKey(goose, *state, time);
     }
+    EatCrumb(goose, time);
 }
 
 static void render(Goose* goose, BehaviorContext& ctx, IRenderer* irenderer) {
     (void)goose; (void)ctx; (void)irenderer;
 }
 
-static Behavior g_breadcrumbBehavior = BEHAVIOR_DEF(
+static Behavior g_breadcrumbBehavior = BEHAVIOR_DEF_WORLD(
     "breadcrumbs", "Bread Crumbs", "Hold hotkey to drop breadcrumbs at cursor. Based on BreadCrumbs by Straaft",
-    g_config.behaviors.fun.breadCrumbs, init, tick, render
+    g_config.behaviors.fun.breadCrumbs, init, tick, render, nullptr, false
 );
 
 REGISTER_BEHAVIOR(g_breadcrumbBehavior);

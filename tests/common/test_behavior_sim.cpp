@@ -13,7 +13,6 @@
 #include "world.h"
 #include "behaviors/states/pomodoro_state.h"
 #include "behaviors/states/ball_state.h"
-#include "behaviors/states/breadcrumb_state.h"
 #include "behaviors/states/health_state.h"
 #include "behaviors/states/anger_state.h"
 #include "behaviors/states/portal_state.h"
@@ -172,38 +171,6 @@ TEST(BallPhysics, KickFromGoose) {
 
     EXPECT_NE(ball.vel.x, 0.0f);
     EXPECT_NE(ball.vel.y, 0.0f);
-}
-
-TEST(BreadcrumbPhysics, Gravity) {
-    BreadCrumbState::Crumb crumb;
-    crumb.pos = {100, 100};
-    crumb.vel = {0, 0};
-    crumb.lifetime = 5.0f;
-    crumb.active = true;
-
-    float dt = 1.0/60.0;
-    crumb.vel.y += 400.0f * 0.5f * dt;
-    crumb.pos.y += crumb.vel.y * dt;
-
-    EXPECT_GT(crumb.pos.y, 100.0f);
-}
-
-TEST(BreadcrumbPhysics, LifetimeDecay) {
-    BreadCrumbState::Crumb crumb;
-    crumb.pos = {100, 100};
-    crumb.vel = {0, 0};
-    crumb.lifetime = 0.5f;
-    crumb.active = true;
-
-    float dt = 1.0/60.0;
-    crumb.lifetime -= dt;
-    EXPECT_TRUE(crumb.active);
-
-    for (int i = 0; i < 30; ++i) {
-        crumb.lifetime -= dt;
-    }
-
-    EXPECT_LT(crumb.lifetime, 0.0f);
 }
 
 TEST(AcidRotation, RotationOverTime) {

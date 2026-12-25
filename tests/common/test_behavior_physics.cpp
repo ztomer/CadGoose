@@ -5,7 +5,6 @@
 #include <memory>
 #include "behavior.h"
 #include "behaviors/states/ball_state.h"
-#include "behaviors/states/breadcrumb_state.h"
 #include "behaviors/states/health_state.h"
 #include "behaviors/states/anger_state.h"
 #include "behaviors/states/portal_state.h"
@@ -20,7 +19,6 @@ void UpdateBallPhysics(BallState::Ball& ball, float screenWidth, float screenHei
                        float globalScale, double dt);
 void KickBallFromCursor(BallState::Ball& ball, float cursorX, float cursorY, float kickForce);
 void KickBallFromGoose(BallState::Ball& ball, float gooseX, float gooseY, float kickForce);
-void UpdateCrumbPhysics(BreadCrumbState::Crumb& crumb, float globalScale, double dt);
 float CalculateAcidRotation(float currentDirection, float degreesPerSecond, double dt);
 float CalculateRainbowHue(float currentHue, float degreesPerSecond, double dt);
 void ApplyDamage(HealthState* state, float damage, double time);
@@ -127,41 +125,6 @@ TEST_F(BallPhysicsTest, AirResistanceSlowsOverTime) {
     }
     EXPECT_LT(std::abs(ball.vel.x), 500);
     EXPECT_LT(std::abs(ball.vel.y), 500);
-}
-
-// ===========================
-// Breadcrumb Physics
-// ===========================
-
-TEST(BreadcrumbPhysicsTest, GravityAndDecay) {
-    BreadCrumbState::Crumb crumb;
-    crumb.pos = {100, 100};
-    crumb.vel = {0, 0};
-    crumb.active = true;
-    crumb.lifetime = 5.0f;
-
-    UpdateCrumbPhysics(crumb, 1.0f, 1.0/60.0);
-    EXPECT_GT(crumb.vel.y, 0);
-    EXPECT_LT(crumb.lifetime, 5.0f);
-}
-
-TEST(BreadcrumbPhysicsTest, ExpiredBecomesInactive) {
-    BreadCrumbState::Crumb crumb;
-    crumb.active = true;
-    crumb.lifetime = 0.001f;
-
-    UpdateCrumbPhysics(crumb, 1.0f, 1.0);
-    EXPECT_FALSE(crumb.active);
-}
-
-TEST(BreadcrumbPhysicsTest, InactiveDoesNotChange) {
-    BreadCrumbState::Crumb crumb;
-    crumb.active = false;
-    crumb.lifetime = 5.0f;
-    float oldY = crumb.pos.y;
-
-    UpdateCrumbPhysics(crumb, 1.0f, 1.0/60.0);
-    EXPECT_EQ(crumb.pos.y, oldY);
 }
 
 // ===========================

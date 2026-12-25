@@ -5,7 +5,6 @@
 #include <memory>
 #include "behavior.h"
 #include "behaviors/states/ball_state.h"
-#include "behaviors/states/breadcrumb_state.h"
 #include "behaviors/states/health_state.h"
 #include "behaviors/states/anger_state.h"
 #include "behaviors/states/portal_state.h"
@@ -20,7 +19,6 @@ void UpdateBallPhysics(BallState::Ball& ball, float screenWidth, float screenHei
                        float globalScale, double dt);
 void KickBallFromCursor(BallState::Ball& ball, float cursorX, float cursorY, float kickForce);
 void KickBallFromGoose(BallState::Ball& ball, float gooseX, float gooseY, float kickForce);
-void UpdateCrumbPhysics(BreadCrumbState::Crumb& crumb, float globalScale, double dt);
 float CalculateAcidRotation(float currentDirection, float degreesPerSecond, double dt);
 float CalculateRainbowHue(float currentHue, float degreesPerSecond, double dt);
 void ApplyDamage(HealthState* state, float damage, double time);
