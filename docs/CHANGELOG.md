@@ -1,5 +1,10 @@
 # Changelog
 
+## December 25, 2026 — The address sanitizer build runs
+
+- **`ENABLE_ASAN` leaves mimalloc out by itself (CG.GOOSEFAULTS1223).** With both allocators linked in, ASan's free got a mimalloc block and `CadGooseTests` from the documented build aborted before main. The CI test filter now runs under ASan without a report. `test_default_build_set.sh` configures that build too and refuses mimalloc among the inputs.
+- **The docs say where a report goes**: to stderr, which is the session log when it is not a terminal, unless `ASAN_OPTIONS=log_path=<file prefix>` is set.
+
 ## December 25, 2026 — A cleared goose is not called again
 
 - **The anger listeners end with their goose (CG.FREEDGOOSE).** Both captured the goose's address and nothing ended them when it was destroyed, so with anger on, the first honk or fast cursor move after a clear read freed memory. They now know the goose by its number, and the goose's anger state owns them through `EventSubscription` (`include/event_bus.h`), which unsubscribes when it is destroyed, reset or assigned over.

@@ -14,6 +14,10 @@
 # as `cmake -E env ... <binary>` counts). Every executable left out of `all` must still
 # be a Ninja target, buildable by name.
 #
+# Then the same directory configured as the documented ASan build (build_debug.sh): no
+# mimalloc among CadGooseTests' inputs. Two allocators in one process aborted that build
+# before main (CG.GOOSEFAULTS1223).
+#
 # Configure only (about 4 s), into a temp dir, reusing the gate's own FetchContent
 # sources from build/_deps when they are there.
 #
@@ -118,3 +122,15 @@ if fails:
 print(f"✓ default build: {', '.join(default)}")
 print(f"✓ built by name only: {', '.join(on_demand) or 'none'}")
 PY
+
+# The plain build links mimalloc: without that the check below would see nothing.
+grep -q 'mimalloc.*\.o$' "$DIR/all_inputs.txt" || die "no mimalloc object in the plain build (instrument blind)"
+if ! cmake "${args[@]}" -DCMAKE_BUILD_TYPE=Debug -DENABLE_ASAN=ON > "$DIR/asan.log" 2>&1 < /dev/null; then
+    tail -n 20 "$DIR/asan.log"
+    die "cmake configure with ENABLE_ASAN=ON failed"
+fi
+ninja -C "$DIR" -t inputs CadGooseTests > "$DIR/asan_inputs.txt" < /dev/null
+if grep 'mimalloc.*\.o$' "$DIR/asan_inputs.txt"; then
+    die "ENABLE_ASAN=ON links mimalloc into CadGooseTests: ASan aborts it before main"
+fi
+ok "ASan build: no mimalloc in CadGooseTests"

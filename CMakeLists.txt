@@ -50,6 +50,11 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 #
 # Enable via:
 #   cmake -G Ninja .. -DCMAKE_BUILD_TYPE=Debug -DENABLE_ASAN=ON
+# which leaves mimalloc out by itself.
+#
+# Where a report goes: the app and the tests send stderr to
+# <ConfigDir>/logs/session-<ts>.log unless it is a terminal (or CI is set), and
+# ASan writes there. ASAN_OPTIONS=log_path=/some/dir/asan puts it in asan.<pid>.
 #
 # Runtime flags for common macOS false positives:
 #   ASAN_OPTIONS=detect_odr_violation=0   suppress duplicate symbol warnings
@@ -182,8 +187,10 @@ if(MACOS)
     # the floor CadGoose claimed was not the floor it shipped (ROADMAP G0.14).
     # Built here it inherits CMAKE_OSX_DEPLOYMENT_TARGET like our own code,
     # and the bundle carries no dylib at all.
-    option(USE_MIMALLOC "Use mimalloc allocator" ON)
-    if(USE_MIMALLOC)
+    # Never beside ASan, whose own malloc must be the only one: with both linked
+    # in, ASan's free gets a mimalloc block and the tests abort before main.
+    option(USE_MIMALLOC "Use mimalloc allocator (never in an ENABLE_ASAN build)" ON)
+    if(USE_MIMALLOC AND NOT ENABLE_ASAN)
         set(MI_BUILD_SHARED OFF)
         set(MI_BUILD_TESTS OFF)
         # The object's copy step depends on the static target, so it stays on.
@@ -199,7 +206,7 @@ if(MACOS)
         set(CG_MIMALLOC mimalloc-obj)
         message(STATUS "mimalloc: v3.5.3 object file, static override")
     else()
-        message(STATUS "mimalloc disabled via USE_MIMALLOC=OFF")
+        message(STATUS "mimalloc left out (USE_MIMALLOC=${USE_MIMALLOC}, ENABLE_ASAN=${ENABLE_ASAN})")
         set(CG_MIMALLOC "")
     endif()
 

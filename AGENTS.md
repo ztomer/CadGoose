@@ -60,7 +60,8 @@ tools/gate.sh [--staged|--full]             # house gates; --full = the CI copy 
   `include/app_identity.h`; the older shared `.../CadGoose` is copied into it
   once; the move is done when the new folder holds `.settings-moved` or a
   `config.toml`, else the next start tries again). Crash backtraces go to `crash-<ts>.log`; headless
-  stderr goes to `session-<ts>.log`.
+  stderr goes to `session-<ts>.log`, an ASan report with it unless
+  `ASAN_OPTIONS=log_path=<file prefix>` is set.
 - **Tests in CI** run with the `--gtest_filter` defined once in
   `tests/gtest_ci_filter.txt`; `scripts/run_tests_ci.sh` and `cmake/Tests.cmake`
   consume that file, and `tools/check_gtest_filter_parity.py` fails when a call
