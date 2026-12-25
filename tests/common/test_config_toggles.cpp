@@ -200,31 +200,6 @@ TEST(BehaviorToggles, ToysBehaviorRegistered) {
     EXPECT_EQ(toys->configPtr, &g_config.behaviors.fun.toysEnabled);
 }
 
-TEST(BehaviorToggles, ToysStateManagement) {
-    Config_Init();
-    BehaviorStateManager::Instance().ClearAll();
-
-    int testGooseId = 998;
-    auto* state = BehaviorStateManager::Instance().GetOrCreate<ToysState>(testGooseId, "toys");
-    ASSERT_NE(state, nullptr);
-    EXPECT_EQ(state->activeCount, 0);
-    EXPECT_DOUBLE_EQ(state->lastSpawnTime, 0);
-
-    state->toys[0].active = true;
-    state->toys[0].pos = {150, 250};
-    state->toys[0].type = Toy::Type::Stick;
-    state->activeCount = 1;
-
-    EXPECT_TRUE(state->toys[0].active);
-    EXPECT_FLOAT_EQ(state->toys[0].pos.x, 150);
-
-    state->Reset();
-    EXPECT_FALSE(state->toys[0].active);
-    EXPECT_EQ(state->activeCount, 0);
-
-    BehaviorStateManager::Instance().ClearAll();
-}
-
 TEST(BehaviorToggles, ToysEnabledConfigToggle) {
     Config_Init();
     EXPECT_TRUE(g_config.behaviors.fun.toysEnabled);

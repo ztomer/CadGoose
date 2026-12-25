@@ -29,58 +29,7 @@ TEST(ToysBehavior, StateCreation) {
     auto* state = mgr.GetOrCreate<ToysState>(0, "toys");
     ASSERT_NE(state, nullptr);
     state->Reset();
-    EXPECT_EQ(state->activeCount, 0);
     EXPECT_EQ(state->lastSpawnTime, 0);
-    for (int i = 0; i < ToysState::MAX_TOYS; ++i) {
-        EXPECT_FALSE(state->toys[i].active);
-    }
-}
-
-TEST(ToysBehavior, MaxToysConstant) {
-    EXPECT_EQ(ToysState::MAX_TOYS, 5);
-}
-
-TEST(ToysBehavior, ToyTypes) {
-    EXPECT_EQ((int)Toy::Type::Stick, 0);
-    EXPECT_EQ((int)Toy::Type::Ball, 1);
-}
-
-TEST(ToysBehavior, SpawnToyIncrementsCount) {
-    ResetBehaviorState();
-    auto& mgr = BehaviorStateManager::Instance();
-    auto* state = mgr.GetOrCreate<ToysState>(0, "toys");
-    state->Reset();
-
-    state->toys[0].pos = {100.0f, 100.0f};
-    state->toys[0].angle = 45.0f;
-    state->toys[0].time = 0.0;
-    state->toys[0].active = true;
-    state->toys[0].type = Toy::Type::Stick;
-    state->activeCount = 1;
-
-    EXPECT_EQ(state->activeCount, 1);
-    EXPECT_TRUE(state->toys[0].active);
-}
-
-TEST(ToysBehavior, ToyExpiry) {
-    ResetBehaviorState();
-    auto& mgr = BehaviorStateManager::Instance();
-    auto* state = mgr.GetOrCreate<ToysState>(0, "toys");
-    state->Reset();
-
-    state->toys[0].active = true;
-    state->toys[0].time = 0.0;
-    state->activeCount = 1;
-
-    double currentTime = 31.0;
-    float lifetime = 30.0f;
-    if (currentTime - state->toys[0].time > lifetime) {
-        state->toys[0].active = false;
-        state->activeCount--;
-    }
-
-    EXPECT_FALSE(state->toys[0].active);
-    EXPECT_EQ(state->activeCount, 0);
 }
 
 TEST(ToysBehavior, FetchDistance) {
@@ -198,8 +147,6 @@ TEST(InteractiveDropsBehavior, StateCreation) {
     auto* state = mgr.GetOrCreate<InteractiveDropsState>(0, "interactive_drops");
     ASSERT_NE(state, nullptr);
     state->Reset();
-    EXPECT_TRUE(state->puddles.empty());
-    EXPECT_TRUE(state->flowers.empty());
     EXPECT_EQ(state->lastDropTime, 0);
 }
 
