@@ -182,6 +182,7 @@ if(APPLE)
         tests/platform/macos/test_render_capture.mm
         tests/platform/macos/test_render_capture_prefs.mm
         tests/platform/macos/test_config_gui_detail.mm
+        tests/platform/macos/test_bundled_fonts.mm
         src/platform/macos/config_gui_detail.mm
         src/platform/macos/config_gui_ai.mm
         src/platform/macos/config_gui_ai_sections.mm

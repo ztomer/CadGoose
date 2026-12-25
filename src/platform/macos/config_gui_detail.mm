@@ -114,7 +114,7 @@ static constexpr float kDetailIdRowSpacing = 28;
 
 - (void)addInstructionLabel:(NSString*)text atY:(float)y {
     NSTextField* label = [[NSTextField alloc] initWithFrame:NSMakeRect(kDetailBigLabelX, y, self.bounds.size.width - kDetailBigLabelWidthPad, kDetailBigLabelHeight)];
-    label.font = [NSFont fontWithName:@"Maple Mono" size:12] ?: [NSFont systemFontOfSize:12];
+    label.font = [NSFont systemFontOfSize:12];
     label.textColor = [NSColor secondaryLabelColor];
     label.backgroundColor = [NSColor clearColor];
     label.bordered = NO;

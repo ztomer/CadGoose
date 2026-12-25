@@ -141,7 +141,7 @@ static constexpr float kChatFontSize = 13.0f;
     visualEffectView.state = NSVisualEffectStateActive;
     [contentView addSubview:visualEffectView];
 
-    NSFont* chatFont = [NSFont fontWithName:@"Maple Mono" size:kChatFontSize] ?: [NSFont systemFontOfSize:kChatFontSize];
+    NSFont* chatFont = [NSFont systemFontOfSize:kChatFontSize];
 
     // Appbar: [traffic lights | goose selector | pin] with liquid glass
     NSView* appBar = [[NSView alloc] initWithFrame:NSMakeRect(0, kAppBarY, kChatWindowWidth, kAppBarHeight)];
@@ -164,7 +164,7 @@ static constexpr float kChatFontSize = 13.0f;
 
     // Goose selector popup (replaces centered title)
     self.goosePopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(kGoosePopupLeftMargin, kGoosePopupY, appBar.frame.size.width - kGoosePopupLeftMargin - kGoosePopupRightReserved, kGoosePopupHeight)];
-    self.goosePopup.font = [NSFont fontWithName:@"Maple Mono" size:kChatFontSize] ?: [NSFont systemFontOfSize:kChatFontSize weight:NSFontWeightSemibold];
+    self.goosePopup.font = [NSFont systemFontOfSize:kChatFontSize weight:NSFontWeightSemibold];
     self.goosePopup.bezelStyle = NSBezelStylePush;
     self.goosePopup.target = self;
     self.goosePopup.action = @selector(gooseSelected:);
@@ -209,7 +209,7 @@ static constexpr float kChatFontSize = 13.0f;
 
     // Status bar: model name between chat and input
     self.statusBar = [[NSTextField alloc] initWithFrame:NSMakeRect(kStatusBarMarginX, kStatusBarY, contentView.frame.size.width - kStatusBarMarginX - kStatusBarRightMargin, kStatusBarHeight)];
-    self.statusBar.font = [NSFont fontWithName:@"Maple Mono" size:kStatusBarFontSize] ?: [NSFont systemFontOfSize:kStatusBarFontSize];
+    self.statusBar.font = [NSFont systemFontOfSize:kStatusBarFontSize];
     self.statusBar.textColor = [NSColor colorWithWhite:0.5 alpha:1.0];
     self.statusBar.backgroundColor = [NSColor clearColor];
     self.statusBar.bordered = NO;
@@ -219,7 +219,7 @@ static constexpr float kChatFontSize = 13.0f;
 
     self.inputField = [[NSTextField alloc] initWithFrame:NSMakeRect(kInputFieldMarginX, kInputFieldY, kInputFieldWidth, kInputFieldHeight)];
     self.inputField.placeholderString = @"Type your message...";
-    self.inputField.font = [NSFont fontWithName:@"Maple Mono" size:kChatFontSize] ?: [NSFont systemFontOfSize:kChatFontSize];
+    self.inputField.font = [NSFont systemFontOfSize:kChatFontSize];
     [self.inputField setTarget:self];
     [self.inputField setAction:@selector(sendMessage:)];
     self.inputField.bezelStyle = NSTextFieldRoundedBezel;

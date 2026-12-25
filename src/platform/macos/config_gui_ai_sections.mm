@@ -17,7 +17,7 @@
     // --- SECTION: Provider & Network ---
     NSTextField* section1 = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX, y, kSectionTitleWidth, kSectionTitleHeight)];
     section1.stringValue = @"CONNECTION";
-    section1.font = [NSFont fontWithName:@"Maple Mono" size:kSectionTitleFontSize] ?: [NSFont systemFontOfSize:kSectionTitleFontSize weight:NSFontWeightBold];
+    section1.font = [NSFont systemFontOfSize:kSectionTitleFontSize weight:NSFontWeightBold];
     section1.textColor = [NSColor secondaryLabelColor];
     section1.backgroundColor = [NSColor clearColor];
     section1.bordered = NO; section1.editable = NO;
@@ -39,7 +39,7 @@
     // Port
     self.portLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(kPortLabelX, y + kPortLabelYOffset, kPortLabelWidth, kSectionTitleHeight)];
     self.portLabel.stringValue = @"Port:";
-    self.portLabel.font = [NSFont fontWithName:@"Maple Mono" size:kLabelFontSize] ?: [NSFont systemFontOfSize:kLabelFontSize];
+    self.portLabel.font = [NSFont systemFontOfSize:kLabelFontSize];
     self.portLabel.textColor = [NSColor labelColor];
     self.portLabel.backgroundColor = [NSColor clearColor];
     self.portLabel.bordered = NO; self.portLabel.editable = NO;
@@ -47,7 +47,7 @@
 
     self.portField = [[NSTextField alloc] initWithFrame:NSMakeRect(kPortFieldX, y + kPortLabelYOffset, kPortFieldWidth, kControlHeightSmall)];
     self.portField.integerValue = [self currentPort];
-    self.portField.font = [NSFont fontWithName:@"Maple Mono" size:kLabelFontSize] ?: [NSFont systemFontOfSize:kLabelFontSize];
+    self.portField.font = [NSFont systemFontOfSize:kLabelFontSize];
     self.portField.bezelStyle = NSTextFieldRoundedBezel;
     self.portField.tag = kPortFieldTag;
     self.portField.target = self;
@@ -57,7 +57,7 @@
     // Model popup
     self.modelLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(kModelLabelX, y + kPortLabelYOffset, kModelLabelWidth, kSectionTitleHeight)];
     self.modelLabel.stringValue = @"Model:";
-    self.modelLabel.font = [NSFont fontWithName:@"Maple Mono" size:kLabelFontSize] ?: [NSFont systemFontOfSize:kLabelFontSize];
+    self.modelLabel.font = [NSFont systemFontOfSize:kLabelFontSize];
     self.modelLabel.textColor = [NSColor labelColor];
     self.modelLabel.backgroundColor = [NSColor clearColor];
     self.modelLabel.bordered = NO; self.modelLabel.editable = NO;
@@ -72,7 +72,7 @@
 
     self.refreshBtn = [[NSButton alloc] initWithFrame:NSMakeRect(kRefreshBtnX, y, kRefreshBtnSize, kRefreshBtnSize)];
     [self.refreshBtn setTitle:@"Refresh"];
-    [self.refreshBtn setFont:[NSFont fontWithName:@"Maple Mono" size:kRefreshBtnFontSize] ?: [NSFont systemFontOfSize:kRefreshBtnFontSize]];
+    [self.refreshBtn setFont:[NSFont systemFontOfSize:kRefreshBtnFontSize]];
     [self.refreshBtn setTarget:self];
     [self.refreshBtn setAction:@selector(refreshModels:)];
     self.refreshBtn.bezelStyle = NSBezelStylePush;
@@ -81,7 +81,7 @@
     // Test Connection button (same row as refresh)
     NSButton* testBtn = [[NSButton alloc] initWithFrame:NSMakeRect(kRefreshBtnX + kRefreshBtnSize + 8, y, kTestBtnWidth, kControlHeight)];
     [testBtn setTitle:@"Test Conn"];
-    [testBtn setFont:[NSFont fontWithName:@"Maple Mono" size:kBtnFontSize] ?: [NSFont systemFontOfSize:kBtnFontSize]];
+    [testBtn setFont:[NSFont systemFontOfSize:kBtnFontSize]];
     [testBtn setTarget:self];
     [testBtn setAction:@selector(testConnection:)];
     testBtn.bezelStyle = NSBezelStylePush;
@@ -89,7 +89,7 @@
     [self addSubview:testBtn];
 
     self.statusLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX, y - kControlHeight - 4, w - marginX*2, kSectionTitleHeight)];
-    self.statusLabel.font = [NSFont fontWithName:@"Maple Mono" size:kLabelFontSize] ?: [NSFont systemFontOfSize:kLabelFontSize];
+    self.statusLabel.font = [NSFont systemFontOfSize:kLabelFontSize];
     self.statusLabel.textColor = [NSColor secondaryLabelColor];
     self.statusLabel.backgroundColor = [NSColor clearColor];
     self.statusLabel.bordered = NO; self.statusLabel.editable = NO;
@@ -102,7 +102,7 @@
     self.endpointField = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX, y, w - marginX*2, kEndpointFieldHeight)];
     self.endpointField.stringValue = [NSString stringWithUTF8String:ConfigString_Get(g_config.ai.customEndpoint).c_str()];
     self.endpointField.placeholderString = @"http://localhost:1337/v1/chat/completions";
-    self.endpointField.font = [NSFont fontWithName:@"Maple Mono" size:kLabelFontSize] ?: [NSFont systemFontOfSize:kLabelFontSize];
+    self.endpointField.font = [NSFont systemFontOfSize:kLabelFontSize];
     self.endpointField.bezelStyle = NSTextFieldRoundedBezel;
     self.endpointField.target = self;
     self.endpointField.action = @selector(endpointChanged:);
@@ -114,7 +114,7 @@
     self.customModelField = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX, y + kCustomModelFieldYOffset, w - marginX*2, kCustomModelFieldHeight)];
     self.customModelField.stringValue = [NSString stringWithUTF8String:ConfigString_Get(g_config.ai.customModel).c_str()];
     self.customModelField.placeholderString = @"Model name";
-    self.customModelField.font = [NSFont fontWithName:@"Maple Mono" size:kLabelFontSize] ?: [NSFont systemFontOfSize:kLabelFontSize];
+    self.customModelField.font = [NSFont systemFontOfSize:kLabelFontSize];
     self.customModelField.bezelStyle = NSTextFieldRoundedBezel;
     self.customModelField.target = self;
     self.customModelField.action = @selector(customModelChanged:);
@@ -132,7 +132,7 @@
     // Foundation explainer note — in Connection section, shown only for Foundation provider
     self.foundationNote = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX, y, w - marginX*2, kFoundationNoteHeight)];
     self.foundationNote.stringValue = FoundationPersonaCapNote();
-    self.foundationNote.font = [NSFont fontWithName:@"Maple Mono" size:kSmallFontSize] ?: [NSFont systemFontOfSize:kSmallFontSize];
+    self.foundationNote.font = [NSFont systemFontOfSize:kSmallFontSize];
     self.foundationNote.textColor = [NSColor systemOrangeColor];
     self.foundationNote.backgroundColor = [NSColor clearColor];
     self.foundationNote.bordered = NO; self.foundationNote.editable = NO;

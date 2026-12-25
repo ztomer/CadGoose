@@ -31,7 +31,7 @@ static constexpr float kHighlightAlpha = 0.08f;
     self = [super initWithFrame:frame];
     if (self) {
         _nameLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(kNameLabelX, kNameLabelY, kNameLabelWidth, kNameLabelHeight)];
-        _nameLabel.font = [NSFont fontWithName:@"Maple Mono" size:kNameFontSize] ?: [NSFont systemFontOfSize:kNameFontSize weight:NSFontWeightSemibold];
+        _nameLabel.font = [NSFont systemFontOfSize:kNameFontSize weight:NSFontWeightSemibold];
         _nameLabel.textColor = [NSColor labelColor];
         _nameLabel.backgroundColor = [NSColor clearColor];
         _nameLabel.bordered = NO;
@@ -39,7 +39,7 @@ static constexpr float kHighlightAlpha = 0.08f;
         [self addSubview:_nameLabel];
 
         _descLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(kDescLabelX, kDescLabelY, kDescLabelWidth, kDescLabelHeight)];
-        _descLabel.font = [NSFont fontWithName:@"Maple Mono" size:kDescFontSize] ?: [NSFont systemFontOfSize:kDescFontSize];
+        _descLabel.font = [NSFont systemFontOfSize:kDescFontSize];
         _descLabel.textColor = [NSColor secondaryLabelColor];
         _descLabel.backgroundColor = [NSColor clearColor];
         _descLabel.bordered = NO;

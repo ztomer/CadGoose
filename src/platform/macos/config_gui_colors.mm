@@ -67,7 +67,7 @@ static float* ColorFieldForIdentifier(NSString* ident) {
     // --- Appearance mode row ---
     NSTextField* appearanceLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(12, y - 2, 80, 24)];
     appearanceLabel.stringValue = @"Appearance:";
-    appearanceLabel.font = [NSFont fontWithName:@"Maple Mono" size:13] ?: [NSFont systemFontOfSize:13];
+    appearanceLabel.font = [NSFont systemFontOfSize:13];
     appearanceLabel.textColor = [NSColor labelColor];
     appearanceLabel.backgroundColor = [NSColor clearColor];
     appearanceLabel.bordered = NO;
@@ -99,7 +99,7 @@ static float* ColorFieldForIdentifier(NSString* ident) {
     // Description
     NSTextField* desc = [[NSTextField alloc] initWithFrame:NSMakeRect(12, y, w - 24, 20)];
     desc.stringValue = @"Edit custom colors below; use themes to save/load color presets.";
-    desc.font = [NSFont fontWithName:@"Maple Mono" size:12] ?: [NSFont systemFontOfSize:12];
+    desc.font = [NSFont systemFontOfSize:12];
     desc.textColor = [NSColor secondaryLabelColor];
     desc.backgroundColor = [NSColor clearColor];
     desc.bordered = NO;
@@ -121,7 +121,7 @@ static float* ColorFieldForIdentifier(NSString* ident) {
 
     auto addColHeader = [&](float x, NSString* title, NSColor* color) {
         NSTextField* h = [[NSTextField alloc] initWithFrame:NSMakeRect(x, headerY, colW, 14)];
-        h.stringValue = title; h.font = [NSFont fontWithName:@"Maple Mono" size:10] ?: [NSFont systemFontOfSize:10 weight:NSFontWeightSemibold];
+        h.stringValue = title; h.font = [NSFont systemFontOfSize:10 weight:NSFontWeightSemibold];
         h.textColor = color; h.backgroundColor = [NSColor clearColor];
         h.bordered = NO; h.editable = NO; h.alignment = NSTextAlignmentCenter;
         [self addSubview:h];
@@ -146,7 +146,7 @@ static float* ColorFieldForIdentifier(NSString* ident) {
     // --- Color editor rows ---
     auto addColorRow = [&](NSString* label, float* rPtr, float* gPtr, float* bPtr, NSString* prefix, float yPos) -> float {
         NSTextField* lf = [[NSTextField alloc] initWithFrame:NSMakeRect(12, yPos, 60, 16)];
-        lf.font = [NSFont fontWithName:@"Maple Mono" size:11] ?: [NSFont systemFontOfSize:11];
+        lf.font = [NSFont systemFontOfSize:11];
         lf.textColor = [NSColor labelColor];
         lf.backgroundColor = [NSColor clearColor];
         lf.bordered = NO; lf.editable = NO;
@@ -162,7 +162,7 @@ static float* ColorFieldForIdentifier(NSString* ident) {
             [self addSubview:sl];
 
             NSTextField* vf = [[NSTextField alloc] initWithFrame:NSMakeRect(colX + sliderW + 2, yPos, valW, 16)];
-            vf.font = [NSFont fontWithName:@"Maple Mono" size:9] ?: [NSFont systemFontOfSize:9];
+            vf.font = [NSFont systemFontOfSize:9];
             vf.stringValue = [NSString stringWithFormat:@"%.2f", *ptr];
             vf.textColor = [NSColor labelColor];
             vf.backgroundColor = [NSColor controlBackgroundColor];
@@ -202,7 +202,7 @@ static float* ColorFieldForIdentifier(NSString* ident) {
 
     NSTextField* themeLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(12, y, 60, 16)];
     themeLabel.stringValue = @"Themes";
-    themeLabel.font = [NSFont fontWithName:@"Maple Mono" size:13] ?: [NSFont systemFontOfSize:13 weight:NSFontWeightSemibold];
+    themeLabel.font = [NSFont systemFontOfSize:13 weight:NSFontWeightSemibold];
     themeLabel.textColor = [NSColor labelColor];
     themeLabel.backgroundColor = [NSColor clearColor];
     themeLabel.bordered = NO;
@@ -212,7 +212,7 @@ static float* ColorFieldForIdentifier(NSString* ident) {
 
     NSButton* saveThemeBtn = [[NSButton alloc] initWithFrame:NSMakeRect(12, y, 170, 24)];
     [saveThemeBtn setTitle:@"Save Current as Theme\u2026"];
-    [saveThemeBtn setFont:[NSFont fontWithName:@"Maple Mono" size:11] ?: [NSFont systemFontOfSize:11]];
+    [saveThemeBtn setFont:[NSFont systemFontOfSize:11]];
     [saveThemeBtn setTarget:self];
     [saveThemeBtn setAction:@selector(saveTheme:)];
     saveThemeBtn.bezelStyle = NSBezelStylePush;
@@ -220,7 +220,7 @@ static float* ColorFieldForIdentifier(NSString* ident) {
 
     NSButton* openThemeBtn = [[NSButton alloc] initWithFrame:NSMakeRect(190, y, 140, 24)];
     [openThemeBtn setTitle:@"Open Themes Folder"];
-    [openThemeBtn setFont:[NSFont fontWithName:@"Maple Mono" size:11] ?: [NSFont systemFontOfSize:11]];
+    [openThemeBtn setFont:[NSFont systemFontOfSize:11]];
     [openThemeBtn setTarget:self];
     [openThemeBtn setAction:@selector(openThemesFolder:)];
     openThemeBtn.bezelStyle = NSBezelStylePush;

@@ -10,6 +10,7 @@
 - **The Linux panel shows only what works there (CG.BOREDOMSTARTS).** Gone are "Force Cursor Attack" (the next frame ended the chase as too old), the goose's own "Base Chance" (nothing read it), the three mud controls of a goose (nothing on Linux draws footprints) and the sections "AI Settings" and "Colors" (there is no chat on Linux, and the second was empty). Settings whose effect only the Mac has, such as Ball, Hats, Jail and the hotkeys, no longer get a control: `src/platform/linux/ui_options.h` lists them. The settings themselves stay. Fifteen handlers without a control went too.
 - The local model's download function, which nothing called, is gone (CG.LLMDOWNLOADRELOAD). A model is found in its folder, as before.
 - Every answer of the local model was also kept in a queue that nothing emptied (CG.LLMDEADQUEUE). The queue is gone; the answer goes to whoever asked, as before.
+- **4.3 MB of fonts that never loaded are gone (CG.UNUSEDFONTS).** The app shipped sixteen faces of Maple Mono and asked macOS to load their folder; the call takes one file and refused it, so every window has always drawn the system font. The faces, the call and the 40 places that asked for them went; the windows look as before.
 
 ## December 25, 2026 — The goose's status, boredom, ball and portals
 

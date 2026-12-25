@@ -70,12 +70,6 @@ void AssetManager::Init() {
 
     std::cout << "Asset root: " << ASSET_ROOT << std::endl;
 
-#if defined(__APPLE__)
-    std::string fontPath = ASSET_ROOT / "Assets/Text/MapleMono";
-    NSURL *fontDirURL = [NSURL fileURLWithPath:[NSString stringWithUTF8String:fontPath.c_str()] isDirectory:YES];
-    CTFontManagerRegisterFontsForURL((__bridge CFURLRef)fontDirURL, kCTFontManagerScopeProcess, NULL);
-#endif
-
     ScanFolder("Assets/Images/Memes", memePaths, {".png", ".jpg", ".jpeg"});
     ScanFolder("Assets/Text/NotepadMessages", textPaths, {".txt"});
 

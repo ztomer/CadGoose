@@ -79,7 +79,7 @@ extern "C" void AI_RefreshModelDisplay();
     // --- SECTION: Personality ---
     NSTextField* section2 = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX, y, kSectionTitleWidth, kSectionTitleHeight)];
     section2.stringValue = @"PERSONALITY";
-    section2.font = [NSFont fontWithName:@"Maple Mono" size:kSectionTitleFontSize] ?: [NSFont systemFontOfSize:kSectionTitleFontSize weight:NSFontWeightBold];
+    section2.font = [NSFont systemFontOfSize:kSectionTitleFontSize weight:NSFontWeightBold];
     section2.textColor = [NSColor secondaryLabelColor];
     section2.backgroundColor = [NSColor clearColor];
     section2.bordered = NO; section2.editable = NO;
@@ -90,7 +90,7 @@ extern "C" void AI_RefreshModelDisplay();
     // Evil slider
     NSTextField* evilTitle = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX, y, kEvilTitleWidth, kSectionTitleHeight)];
     evilTitle.stringValue = @"Cuddly";
-    evilTitle.font = [NSFont fontWithName:@"Maple Mono" size:kNameFontSize] ?: [NSFont systemFontOfSize:kNameFontSize];
+    evilTitle.font = [NSFont systemFontOfSize:kNameFontSize];
     evilTitle.textColor = [NSColor labelColor];
     evilTitle.backgroundColor = [NSColor clearColor];
     evilTitle.bordered = NO; evilTitle.editable = NO;
@@ -99,7 +99,7 @@ extern "C" void AI_RefreshModelDisplay();
 
     NSTextField* polandLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(w - marginX - kPolandLabelWidth, y + kPolandLabelYOffset, kPolandLabelWidth, kSectionTitleHeight)];
     polandLabel.stringValue = @"Invade Poland";
-    polandLabel.font = [NSFont fontWithName:@"Maple Mono" size:kNameFontSize] ?: [NSFont systemFontOfSize:kNameFontSize];
+    polandLabel.font = [NSFont systemFontOfSize:kNameFontSize];
     polandLabel.textColor = [NSColor labelColor];
     polandLabel.backgroundColor = [NSColor clearColor];
     polandLabel.bordered = NO; polandLabel.editable = NO;
@@ -130,7 +130,7 @@ extern "C" void AI_RefreshModelDisplay();
 
     NSTextField* evilValue = [[NSTextField alloc] initWithFrame:NSMakeRect(sliderRightX + 8, y + kEvilValueYOffset, kEvilValueWidth, kEvilValueHeight)];
     evilValue.stringValue = [NSString stringWithFormat:@"%.0f%%", g_config.ai.evilLevel * 100];
-    evilValue.font = [NSFont fontWithName:@"Maple Mono" size:kSmallFontSize] ?: [NSFont systemFontOfSize:kSmallFontSize];
+    evilValue.font = [NSFont systemFontOfSize:kSmallFontSize];
     evilValue.textColor = [NSColor secondaryLabelColor];
     evilValue.backgroundColor = [NSColor clearColor];
     evilValue.bordered = NO; evilValue.editable = NO;
@@ -156,7 +156,7 @@ extern "C" void AI_RefreshModelDisplay();
     // Temp label: left of slider, aligned with "Cuddly" (marginX), vertically centered on slider
     NSTextField* tempLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX, y + 3, kTempLabelWidth, kSectionTitleHeight)];
     tempLabel.stringValue = @"Temperature";
-    tempLabel.font = [NSFont fontWithName:@"Maple Mono" size:kLabelFontSize] ?: [NSFont systemFontOfSize:kLabelFontSize];
+    tempLabel.font = [NSFont systemFontOfSize:kLabelFontSize];
     tempLabel.textColor = [NSColor labelColor];
     tempLabel.backgroundColor = [NSColor clearColor];
     tempLabel.bordered = NO; tempLabel.editable = NO;
@@ -166,7 +166,7 @@ extern "C" void AI_RefreshModelDisplay();
     // Temp value: right of slider, vertically centered on slider
     NSTextField* tempValue = [[NSTextField alloc] initWithFrame:NSMakeRect(_personalitySliderLeftX + _personalitySliderWidth + 8, y + 3, kTempValueWidth, kTempValueHeight)];
     tempValue.stringValue = [NSString stringWithFormat:@"%.1f", g_config.ai.textMemeTemperature];
-    tempValue.font = [NSFont fontWithName:@"Maple Mono" size:kSmallFontSize] ?: [NSFont systemFontOfSize:kSmallFontSize];
+    tempValue.font = [NSFont systemFontOfSize:kSmallFontSize];
     tempValue.textColor = [NSColor secondaryLabelColor];
     tempValue.backgroundColor = [NSColor clearColor];
     tempValue.bordered = NO; tempValue.editable = NO;
@@ -187,7 +187,7 @@ extern "C" void AI_RefreshModelDisplay();
 
     NSTextField* promptTitle = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX, y, kSectionTitleWidth, kPromptTitleHeight)];
     promptTitle.stringValue = @"System Prompt Preview:";
-    promptTitle.font = [NSFont fontWithName:@"Maple Mono" size:kPromptFontSize] ?: [NSFont systemFontOfSize:kPromptFontSize weight:NSFontWeightSemibold];
+    promptTitle.font = [NSFont systemFontOfSize:kPromptFontSize weight:NSFontWeightSemibold];
     promptTitle.textColor = [NSColor secondaryLabelColor];
     promptTitle.backgroundColor = [NSColor clearColor];
     promptTitle.bordered = NO; promptTitle.editable = NO;
@@ -206,7 +206,7 @@ extern "C" void AI_RefreshModelDisplay();
     [self addSubview:glass];
 
     _promptBody = [[NSTextView alloc] initWithFrame:NSMakeRect(marginX, y, w - marginX*2, kPromptBodyHeight)];
-    _promptBody.font = [NSFont fontWithName:@"Maple Mono" size:kPromptFontSize] ?: [NSFont systemFontOfSize:kPromptFontSize];
+    _promptBody.font = [NSFont systemFontOfSize:kPromptFontSize];
     _promptBody.textColor = [NSColor secondaryLabelColor];
     _promptBody.backgroundColor = [NSColor clearColor];
     _promptBody.wantsLayer = YES;
@@ -224,7 +224,7 @@ extern "C" void AI_RefreshModelDisplay();
     // --- SECTION: TEXT MEME ---
     NSTextField* section3 = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX, y, kSectionTitleWidth, kSectionTitleHeight)];
     section3.stringValue = @"TEXT MEME";
-    section3.font = [NSFont fontWithName:@"Maple Mono" size:kSectionTitleFontSize] ?: [NSFont systemFontOfSize:kSectionTitleFontSize weight:NSFontWeightBold];
+    section3.font = [NSFont systemFontOfSize:kSectionTitleFontSize weight:NSFontWeightBold];
     section3.textColor = [NSColor secondaryLabelColor];
     section3.backgroundColor = [NSColor clearColor];
     section3.bordered = NO; section3.editable = NO;
@@ -235,7 +235,7 @@ extern "C" void AI_RefreshModelDisplay();
     // Text meme toggle: label left, NSSwitch right
     NSTextField* textMemeLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX, y, w - marginX*2 - 44 - 8, kToggleHeight)];
     textMemeLabel.stringValue = @"Generate text memes via AI";
-    textMemeLabel.font = [NSFont fontWithName:@"Maple Mono" size:kBtnFontSize] ?: [NSFont systemFontOfSize:kBtnFontSize];
+    textMemeLabel.font = [NSFont systemFontOfSize:kBtnFontSize];
     textMemeLabel.textColor = [NSColor labelColor];
     textMemeLabel.backgroundColor = [NSColor clearColor];
     textMemeLabel.bordered = NO; textMemeLabel.editable = NO;
@@ -252,7 +252,7 @@ extern "C" void AI_RefreshModelDisplay();
     // Auto-save toggle: label left, NSSwitch right
     NSTextField* autoSaveLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX, y, w - marginX*2 - 44 - 8, kToggleHeight)];
     autoSaveLabel.stringValue = @"Auto-save generated texts";
-    autoSaveLabel.font = [NSFont fontWithName:@"Maple Mono" size:kBtnFontSize] ?: [NSFont systemFontOfSize:kBtnFontSize];
+    autoSaveLabel.font = [NSFont systemFontOfSize:kBtnFontSize];
     autoSaveLabel.textColor = [NSColor labelColor];
     autoSaveLabel.backgroundColor = [NSColor clearColor];
     autoSaveLabel.bordered = NO; autoSaveLabel.editable = NO;
@@ -269,7 +269,7 @@ extern "C" void AI_RefreshModelDisplay();
     // --- SECTION: Advanced ---
     NSTextField* section4 = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX, y, kSectionTitleWidth, kSectionTitleHeight)];
     section4.stringValue = @"ADVANCED";
-    section4.font = [NSFont fontWithName:@"Maple Mono" size:kSectionTitleFontSize] ?: [NSFont systemFontOfSize:kSectionTitleFontSize weight:NSFontWeightBold];
+    section4.font = [NSFont systemFontOfSize:kSectionTitleFontSize weight:NSFontWeightBold];
     section4.textColor = [NSColor secondaryLabelColor];
     section4.backgroundColor = [NSColor clearColor];
     section4.bordered = NO; section4.editable = NO;
@@ -280,7 +280,7 @@ extern "C" void AI_RefreshModelDisplay();
     // MCP Server toggle: label left, Port field middle, NSSwitch right (aligned with other toggles)
     NSTextField* mcpLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX, y, 92, kToggleHeight)];
     mcpLabel.stringValue = @"MCP server";
-    mcpLabel.font = [NSFont fontWithName:@"Maple Mono" size:kBtnFontSize] ?: [NSFont systemFontOfSize:kBtnFontSize];
+    mcpLabel.font = [NSFont systemFontOfSize:kBtnFontSize];
     mcpLabel.textColor = [NSColor labelColor];
     mcpLabel.backgroundColor = [NSColor clearColor];
     mcpLabel.bordered = NO; mcpLabel.editable = NO;
@@ -289,7 +289,7 @@ extern "C" void AI_RefreshModelDisplay();
     // Port field: directly to the right of "MCP server" label
     NSTextField* mcpPortLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX + 96, y + 2, 36, kSectionTitleHeight)];
     mcpPortLabel.stringValue = @"Port:";
-    mcpPortLabel.font = [NSFont fontWithName:@"Maple Mono" size:kLabelFontSize] ?: [NSFont systemFontOfSize:kLabelFontSize];
+    mcpPortLabel.font = [NSFont systemFontOfSize:kLabelFontSize];
     mcpPortLabel.textColor = [NSColor secondaryLabelColor];
     mcpPortLabel.backgroundColor = [NSColor clearColor];
     mcpPortLabel.bordered = NO; mcpPortLabel.editable = NO;
@@ -298,7 +298,7 @@ extern "C" void AI_RefreshModelDisplay();
 
     NSTextField* mcpPortField = [[NSTextField alloc] initWithFrame:NSMakeRect(marginX + 136, y, 50.0f, kControlHeightSmall)];
     mcpPortField.stringValue = [NSString stringWithFormat:@"%d", g_config.ai.mcpPort];
-    mcpPortField.font = [NSFont fontWithName:@"Maple Mono" size:kLabelFontSize] ?: [NSFont systemFontOfSize:kLabelFontSize];
+    mcpPortField.font = [NSFont systemFontOfSize:kLabelFontSize];
     mcpPortField.bezelStyle = NSTextFieldRoundedBezel;
     mcpPortField.target = self;
     mcpPortField.action = @selector(mcpPortChanged:);
