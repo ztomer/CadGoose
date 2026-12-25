@@ -18,11 +18,6 @@ static constexpr float kHeaderTopMargin = 12.0f;
 static constexpr float kHeaderBottomMargin = 2.0f;
 
 static constexpr float kDetailWidth = 182.0f;
-static constexpr float kDetailLeftPad = 8.0f;
-static constexpr float kDetailLabelGap = 4.0f;
-static constexpr float kDetailSliderMinWidth = 80.0f;
-static constexpr float kDetailValuePad = 6.0f;
-static constexpr float kDetailRightPad = 6.0f;
 static constexpr float kSeparatorWidth = 1.0f;
 static constexpr float kTabBarWidth = 260.0f;
 static constexpr float kTabBarY = 10.0f;
@@ -33,17 +28,6 @@ bool s_getBoolForKey(const std::string& key) {
     const ConfigOption* opt = Config_FindOptionByKey(key);
     if (opt && opt->type == CFG_BOOL) return *(bool*)opt->ptr;
     return false;
-}
-
-void s_setFloatValue(const std::string& key, float value) {
-    const ConfigOption* opt = Config_FindOptionByKey(key);
-    if (!opt) return;
-    if (opt->type == CFG_FLOAT) {
-        *(float*)opt->ptr = value;
-    } else if (opt->type == CFG_INT) {
-        *(int*)opt->ptr = (int)value;
-    }
-    OnConfigChange();
 }
 
 NSMutableArray* g_configItemsForAccess = nil;

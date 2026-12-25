@@ -175,35 +175,8 @@ TEST_F(AccessibilityGUITest, AllTogglesRespondToPress) {
 }
 
 // =========================================================
-// BEHAVIORS TAB: Detail Panel (sliders, hotkey fields)
+// BEHAVIORS TAB: Detail Panel (hotkey fields); any slider of the window
 // =========================================================
-TEST_F(AccessibilityGUITest, DetailPanelHasSliders) {
-    ASSERT_NE(s_prefsWindow, nullptr);
-    // Ensure we're on the Behaviors tab
-    AXUIElementRef behaviorsTab = FindTabButton(s_prefsWindow, @"Behaviors");
-    if (behaviorsTab) {
-        AXPress(behaviorsTab);
-        usleep(150000);
-        CFRelease(behaviorsTab);
-    }
-
-    // The detail panel is on the right side of the behaviors tab.
-    // Sliders are created via addSliderWithLabel: which uses NSSlider.
-    // NSSlider should be exposed via AX as AXSlider subrole.
-    // However, row selection via AX may not trigger the detail panel update.
-    // This test verifies that if we can find any sliders, they work correctly.
-    NSArray* sliders = CollectSliders(s_prefsWindow);
-
-    // If no sliders found, the detail panel might not be showing due to AX selection limitations.
-    // This is a known limitation - we skip rather than fail.
-    if (sliders.count == 0) {
-        GTEST_SKIP() << "No sliders found via AX (detail panel row selection may not trigger via AX)";
-        return;
-    }
-
-    EXPECT_GT(sliders.count, 0) << "Expected at least one slider in detail panel";
-}
-
 TEST_F(AccessibilityGUITest, SlidersRespondToValueChange) {
     ASSERT_NE(s_prefsWindow, nullptr);
     NSArray* sliders = CollectSliders(s_prefsWindow);

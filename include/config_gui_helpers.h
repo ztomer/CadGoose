@@ -8,7 +8,6 @@
 #define TABLE_HEIGHT (WINDOW_HEIGHT - APPBAR_HEIGHT)
 
 bool s_getBoolForKey(const std::string& key);
-void s_setFloatValue(const std::string& key, float value);
 void s_setBoolValue(const std::string& key, bool value);
 
 #include "hotkey.h"
@@ -44,11 +43,8 @@ extern NSMutableArray* g_configItemsForAccess;
 @property (nonatomic, copy) NSString* configKey;
 - (void)configureForBehavior:(NSString*)key;
 - (void)addInstructionLabel:(NSString*)text atY:(float)y;
-- (void)addSliderWithLabel:(NSString*)label min:(float)min max:(float)max value:(float)value atY:(float)y key:(NSString*)key;
 - (float)addGeeseListAtY:(float)y;
 - (void)gooseNameChanged:(NSTextField*)sender;
-- (void)sliderChanged:(NSSlider*)sender;
-- (void)valueFieldChanged:(NSTextField*)sender;
 @end
 
 @interface AITabView : NSView

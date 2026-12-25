@@ -189,49 +189,6 @@ TEST(MultiGoose, SeparationForcePushesApart) {
     ActorManager::Instance().destroyAllOfType(ActorType::Goose);
 }
 
-TEST(ConfigValidation, SliderKeysMatchConfigKeys) {
-    struct { const char* key; float* ptr; } floatKeys[] = {
-        {"behaviors.fun.ball.size", &g_config.behaviors.ball.size},
-        {"behaviors.fun.breadCrumbs.max", (float*)&g_config.behaviors.breadCrumbs.maxCrumbs},
-        {"behaviors.fun.hats.size", &g_config.behaviors.hats.sizeX},
-        {"behaviors.fun.rainbow.speed", &g_config.behaviors.rainbow.hueSpeed},
-        {"behaviors.fun.acid.speed", &g_config.behaviors.acid.spinSpeed},
-        {"behaviors.fun.anger.max", &g_config.behaviors.anger.maxAnger},
-        {"behaviors.control.honcker.cooldown", &g_config.behaviors.honcker.cooldown},
-        {"behaviors.control.jail.size", &g_config.behaviors.jail.size},
-        {"behaviors.control.portals.width", &g_config.portal.width},
-        {"behaviors.control.drag.radius", &g_config.behaviors.drag.radius},
-        {"behaviors.info.nametag.size", &g_config.behaviors.nametag.size},
-        {"behaviors.info.presence.interval", &g_config.behaviors.presence.interval},
-        {"behaviors.systems.health.opacity", &g_config.behaviors.health.opacity},
-        {"behaviors.systems.pomodoro.workDuration", (float*)&g_config.behaviors.pomodoro.workMinutes},
-        {"behaviors.systems.pomodoro.breakDuration", (float*)&g_config.behaviors.pomodoro.breakMinutes},
-    };
-    for (auto& fk : floatKeys) {
-        EXPECT_NE(fk.ptr, nullptr) << fk.key;
-    }
-
-    struct { const char* key; bool* ptr; } boolKeys[] = {
-        {"behaviors.fun.ball", &g_config.behaviors.fun.ball},
-        {"behaviors.fun.breadCrumbs", &g_config.behaviors.fun.breadCrumbs},
-        {"behaviors.fun.hats", &g_config.behaviors.fun.hats},
-        {"behaviors.fun.rainbow", &g_config.behaviors.fun.rainbow},
-        {"behaviors.fun.acid", &g_config.behaviors.fun.acid},
-        {"behaviors.fun.anger", &g_config.behaviors.fun.anger},
-        {"behaviors.control.honcker", &g_config.behaviors.control.honcker},
-        {"behaviors.control.jail", &g_config.behaviors.control.jail},
-        {"behaviors.control.portals", &g_config.behaviors.control.portals},
-        {"behaviors.control.drag", &g_config.behaviors.control.drag},
-        {"behaviors.info.nametag", &g_config.behaviors.info.nametag},
-        {"behaviors.systems.health", &g_config.behaviors.systems.health},
-        {"behaviors.systems.ai", &g_config.behaviors.systems.ai},
-        {"behaviors.systems.pomodoro", &g_config.behaviors.systems.pomodoro},
-    };
-    for (auto& bk : boolKeys) {
-        EXPECT_NE(bk.ptr, nullptr) << bk.key;
-    }
-}
-
 TEST(GooseLifecycle, MultipleUpdatesDifferentTimes) {
     Goose g(400, "Lifecycle", 1920, 1080);
 
