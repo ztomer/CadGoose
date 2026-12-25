@@ -111,7 +111,7 @@ TEST(BehaviorStates, PomodoroStateCreate) {
     auto* state = mgr.GetOrCreate<PomodoroState>(0, "pomodoro");
     ASSERT_NE(state, nullptr);
     state->Reset();
-    EXPECT_EQ(state->phase, PomodoroPhase::Work);
+    EXPECT_FALSE(state->isSleeping);
 }
 
 TEST(BehaviorStates, AngerStateCreate) {

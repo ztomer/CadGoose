@@ -8,6 +8,8 @@
 #include "actor_ball.h"
 #include "app_actions.h"
 #include "cursor_io.h"
+#import "effect_registration.h"
+#import "effect_window.h"
 #include "hotkey.h"
 #include "platform_input_mock.h"
 
@@ -30,6 +32,7 @@ protected:
         g_cursorProvider = &cursor;
         g_world.screenWidth = 1920;
         g_world.screenHeight = 1080;
+        g_time = time;
     }
 
     Goose* AddGoose(Vector2 pos) {
@@ -352,4 +355,96 @@ TEST_F(WorldJailTest, SwitchedOffWithNoGooseTheJailIsGoneWithTheNext) {
 TEST_F(WorldJailTest, NoCageStaysThatHoldsNobody) {
     for (size_t i = 0; i <= kMaxJails; ++i) JailAt({100.0f + 150.0f * i, 400});
     EXPECT_EQ(Count(ActorType::Jail), (int)kMaxJails);
+}
+
+// ---- The work phase ----
+
+class WorldPomodoroTest : public WorldThingsTest {
+protected:
+    void SetUp() override {
+        WorldThingsTest::SetUp();
+        g_config.behaviors.systems.pomodoro = true;
+        AddGoose({200, 950});
+        Frame();
+    }
+    static Goose* GooseAt(int index) { return ActorManager::Instance().getGeese()[index]; }
+    // What the timer over this goose reads.
+    std::string Timer(int index) {
+        BehaviorContext ctx{};
+        ctx.goose = GooseAt(index);
+        ctx.time = time;
+        MockPomoRenderer renderer;
+        BehaviorRegistry::Instance().Get("pomodoro")->render(ctx.goose, ctx, &renderer);
+        return renderer.firstText;
+    }
+};
+
+TEST_F(WorldPomodoroTest, TheWorkPhaseLivesThroughAChangeOfLook) {
+    Frame(600.5);
+    ASSERT_EQ(Timer(0), "R 14:59");
+    AppActions_RemakeGeese();
+    Frame();
+    EXPECT_EQ(Timer(0), "R 14:59");
+}
+
+TEST_F(WorldPomodoroTest, ASecondGooseIsInTheSamePhase) {
+    Frame(600.5);
+    AddGoose({1000, 950});
+    Frame();
+    EXPECT_EQ(Timer(0), "R 14:59");
+    EXPECT_EQ(Timer(1), "R 14:59");
+
+    int changes = 0;
+    auto sub = EventBus::Instance().Subscribe<PomodoroPhaseChangedEvent>(
+        [&](const PomodoroPhaseChangedEvent&) { ++changes; });
+    Frame(900.0);
+    Frame(0.5);
+    EXPECT_EQ(Timer(0), "ATK! 04:59");
+    EXPECT_EQ(Timer(1), "ATK! 04:59");
+    EXPECT_EQ(changes, 1);
+    EventBus::Instance().Unsubscribe(sub);
+}
+
+TEST_F(WorldPomodoroTest, ThePersonsClearAndTheSwitchStartAnew) {
+    Frame(600.5);
+    AppActions_ClearGeese();
+    AddGoose({200, 950});
+    Frame();
+    Frame(0.5);
+    EXPECT_EQ(Timer(0), "R 24:59");
+
+    Frame(600.0);
+    ASSERT_EQ(Timer(0), "R 14:59");
+    g_config.behaviors.systems.pomodoro = false;
+    Frame();
+    g_config.behaviors.systems.pomodoro = true;
+    Frame();
+    Frame(0.5);
+    EXPECT_EQ(Timer(0), "R 24:59");
+}
+
+TEST_F(WorldPomodoroTest, OneBedStandsInTheCornerWhileAGooseSleeps) {
+    const EffectRegistration* bed = nullptr;
+    for (const auto& reg : EffectGetRegistrations()) {
+        if (reg.type == EffectTypePomodoroBed) bed = &reg;
+    }
+    ASSERT_NE(bed, nullptr);
+    const Vector2 corner{1920 - 150, 1080 - 100};
+    EXPECT_TRUE(bed->getPositions().empty());
+
+    AddGoose({1000, 950});
+    for (int i : {0, 1}) GooseAt(i)->pos = corner;
+    Frame();
+    ASSERT_TRUE(GooseAt(0)->isResting && GooseAt(1)->isResting);
+    ASSERT_FALSE(bed->getPositions().empty());
+    EXPECT_EQ(bed->getPositions().size(), 1u);
+    EXPECT_EQ(bed->getPositions()[0].x, corner.x);
+    EXPECT_EQ(bed->getPositions()[0].y, corner.y);
+    EXPECT_TRUE(bed->existsAt(corner));
+    EXPECT_FALSE(bed->existsAt({10, 10}));
+
+    g_config.behaviors.systems.pomodoro = false;
+    Frame();
+    EXPECT_TRUE(bed->getPositions().empty());
+    EXPECT_FALSE(bed->existsAt(corner));
 }

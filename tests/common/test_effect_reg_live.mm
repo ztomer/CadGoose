@@ -72,30 +72,31 @@ TEST(LiveEffectRegistration, PomodoroBedTypeIsRegistered) {
     EXPECT_NE(FindReg(EffectTypePomodoroBed), nullptr);
 }
 
+// The bed stands in the corner; whether it shows, the geese say.
 TEST(LiveEffectRegistration, PomodoroBedPositionsFollowSleepingGeese) {
     const auto* reg = FindReg(EffectTypePomodoroBed);
     ASSERT_NE(reg, nullptr);
+    g_world.screenWidth = 1920;
+    g_world.screenHeight = 1080;
+    const Vector2 corner{1770.0f, 980.0f};
 
     Goose* goose = new Goose(777001, "bedreg", 1920, 1080);
     ActorManager::Instance().add(goose);
 
     auto* state = BehaviorStateManager::Instance().GetOrCreate<PomodoroState>(goose->id, "pomodoro");
-    state->bedPosition = {640.0f, 480.0f};
     state->isSleeping = true;
 
-    auto positions = reg->getPositions();
-    bool found = false;
-    for (const auto& p : positions) {
-        if (std::abs(p.x - 640.0f) < 1.0f && std::abs(p.y - 480.0f) < 1.0f) found = true;
-    }
-    EXPECT_TRUE(found);
+    const auto positions = reg->getPositions();
+    ASSERT_EQ(positions.size(), 1u);
+    EXPECT_FLOAT_EQ(positions[0].x, corner.x);
+    EXPECT_FLOAT_EQ(positions[0].y, corner.y);
 
-    EXPECT_TRUE(reg->existsAt({640.0f, 480.0f}));
+    EXPECT_TRUE(reg->existsAt(corner));
     EXPECT_FALSE(reg->existsAt({10.0f, 10.0f}));
 
     // Radius: half the bed image's max dimension when the image is loaded,
     // otherwise the documented 30px fallback.
-    float radius = reg->getRadius({640.0f, 480.0f});
+    const float radius = reg->getRadius(corner);
     EXPECT_GT(radius, 0.0f);
 
     // Awake geese expose no bed.

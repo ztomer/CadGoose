@@ -12,12 +12,11 @@ TEST_F(BehaviorPomodoroTest, InitCreatesStateAndBedPosition) {
     ASSERT_NE(b, nullptr);
     b->init(ctx);
 
-    auto* state = BehaviorStateManager::Instance().Get<PomodoroState>(1, "pomodoro");
-    ASSERT_NE(state, nullptr);
-    EXPECT_EQ(state->bedPosition.x, 1770);
-    EXPECT_EQ(state->bedPosition.y, 980);
-    EXPECT_EQ(state->phase, PomodoroPhase::Work);
-    EXPECT_EQ(state->phaseStartTime, 0);
+    ASSERT_NE(Timer(), nullptr);
+    EXPECT_EQ(Pomodoro_GetBedInfo().position.x, 1770);
+    EXPECT_EQ(Pomodoro_GetBedInfo().position.y, 980);
+    EXPECT_EQ(Timer()->phase, PomodoroPhase::Work);
+    EXPECT_EQ(Timer()->phaseStartTime, 0);
 }
 
 TEST_F(BehaviorPomodoroTest, InitNoScreenDims) {
@@ -27,10 +26,9 @@ TEST_F(BehaviorPomodoroTest, InitNoScreenDims) {
     ASSERT_NE(b, nullptr);
     b->init(ctx);
 
-    auto* state = BehaviorStateManager::Instance().Get<PomodoroState>(1, "pomodoro");
-    ASSERT_NE(state, nullptr);
-    EXPECT_EQ(state->bedPosition.x, -1);
-    EXPECT_EQ(state->bedPosition.y, -1);
+    ASSERT_NE(Timer(), nullptr);
+    EXPECT_EQ(Pomodoro_GetBedInfo().position.x, -1);
+    EXPECT_EQ(Pomodoro_GetBedInfo().position.y, -1);
 }
 
 TEST_F(BehaviorPomodoroTest, DisabledBehaviorResetsState) {
@@ -80,11 +78,10 @@ TEST_F(BehaviorPomodoroTest, WorkToBreakTransition) {
     ctx.time = 65.0;
     b->tick(goose, ctx, 0.016, 65.0);
 
-    auto* state = BehaviorStateManager::Instance().Get<PomodoroState>(1, "pomodoro");
-    ASSERT_NE(state, nullptr);
-    EXPECT_EQ(state->phase, PomodoroPhase::Break);
-    EXPECT_EQ(state->completedSessions, 1);
-    EXPECT_TRUE(state->isAggressive);
+    ASSERT_NE(Timer(), nullptr);
+    EXPECT_EQ(Timer()->phase, PomodoroPhase::Break);
+    EXPECT_EQ(Timer()->completedSessions, 1);
+    EXPECT_TRUE(Timer()->isAggressive);
     EXPECT_EQ(eventCount, 1);
 
     EventBus::Instance().Unsubscribe(sub);
@@ -101,10 +98,9 @@ TEST_F(BehaviorPomodoroTest, BreakToWorkTransition) {
     ctx.time = 130.0;
     b->tick(goose, ctx, 0.016, 130.0);
 
-    auto* state = BehaviorStateManager::Instance().Get<PomodoroState>(1, "pomodoro");
-    ASSERT_NE(state, nullptr);
-    EXPECT_EQ(state->phase, PomodoroPhase::Work);
-    EXPECT_FALSE(state->isAggressive);
+    ASSERT_NE(Timer(), nullptr);
+    EXPECT_EQ(Timer()->phase, PomodoroPhase::Work);
+    EXPECT_FALSE(Timer()->isAggressive);
 }
 
 TEST_F(BehaviorPomodoroTest, SessionsReachLongBreak) {
@@ -121,10 +117,9 @@ TEST_F(BehaviorPomodoroTest, SessionsReachLongBreak) {
     ctx.time = 195.0;
     b->tick(goose, ctx, 0.016, 195.0);
 
-    auto* state = BehaviorStateManager::Instance().Get<PomodoroState>(1, "pomodoro");
-    ASSERT_NE(state, nullptr);
-    EXPECT_EQ(state->phase, PomodoroPhase::LongBreak);
-    EXPECT_EQ(state->completedSessions, 0);
+    ASSERT_NE(Timer(), nullptr);
+    EXPECT_EQ(Timer()->phase, PomodoroPhase::LongBreak);
+    EXPECT_EQ(Timer()->completedSessions, 0);
 }
 
 TEST_F(BehaviorPomodoroTest, LongBreakToWork) {
@@ -141,9 +136,8 @@ TEST_F(BehaviorPomodoroTest, LongBreakToWork) {
     ctx.time = 260.0;
     b->tick(goose, ctx, 0.016, 260.0);
 
-    auto* state = BehaviorStateManager::Instance().Get<PomodoroState>(1, "pomodoro");
-    ASSERT_NE(state, nullptr);
-    EXPECT_EQ(state->phase, PomodoroPhase::Work);
+    ASSERT_NE(Timer(), nullptr);
+    EXPECT_EQ(Timer()->phase, PomodoroPhase::Work);
 }
 
 TEST_F(BehaviorPomodoroTest, AggressiveBreakRotatesAndHonks) {
@@ -154,10 +148,9 @@ TEST_F(BehaviorPomodoroTest, AggressiveBreakRotatesAndHonks) {
     ctx.time = 65.0;
     b->tick(goose, ctx, 0.016, 65.0);
 
-    auto* state = BehaviorStateManager::Instance().Get<PomodoroState>(1, "pomodoro");
-    ASSERT_NE(state, nullptr);
-    EXPECT_EQ(state->phase, PomodoroPhase::Break);
-    EXPECT_TRUE(state->isAggressive);
+    ASSERT_NE(Timer(), nullptr);
+    EXPECT_EQ(Timer()->phase, PomodoroPhase::Break);
+    EXPECT_TRUE(Timer()->isAggressive);
 
     float dirBefore = goose->dir;
     EXPECT_GE(goose->honkCount, 1);
@@ -197,9 +190,8 @@ TEST_F(BehaviorPomodoroTest, BedPositionUpdatesOnScreenResize) {
     ASSERT_NE(b, nullptr);
     b->init(ctx);
 
-    auto* state = BehaviorStateManager::Instance().Get<PomodoroState>(1, "pomodoro");
-    ASSERT_NE(state, nullptr);
-    EXPECT_FLOAT_EQ(state->bedPosition.x, 1770);
+    ASSERT_NE(Timer(), nullptr);
+    EXPECT_FLOAT_EQ(Pomodoro_GetBedInfo().position.x, 1770);
 
     g_world.screenWidth = 2560;
     g_world.screenHeight = 1440;
@@ -207,8 +199,8 @@ TEST_F(BehaviorPomodoroTest, BedPositionUpdatesOnScreenResize) {
     ctx.time = 0.1;
     b->tick(goose, ctx, 0.016, 0.1);
 
-    EXPECT_FLOAT_EQ(state->bedPosition.x, 2410);
-    EXPECT_FLOAT_EQ(state->bedPosition.y, 1340);
+    EXPECT_FLOAT_EQ(Pomodoro_GetBedInfo().position.x, 2410);
+    EXPECT_FLOAT_EQ(Pomodoro_GetBedInfo().position.y, 1340);
 }
 
 
@@ -219,19 +211,11 @@ TEST_F(BehaviorPomodoroTest, PomodoroGetBedInfo) {
     ASSERT_NE(b, nullptr);
     b->init(ctx);
 
-    PomodoroBedInfo info = Pomodoro_GetBedInfo(1);
+    PomodoroBedInfo info = Pomodoro_GetBedInfo();
 
     EXPECT_FLOAT_EQ(info.position.x, 1770);
     EXPECT_FLOAT_EQ(info.position.y, 980);
     EXPECT_FALSE(info.visible);
-}
-
-TEST_F(BehaviorPomodoroTest, PomodoroGetBedInfoNoState) {
-    PomodoroBedInfo info = Pomodoro_GetBedInfo(999);
-    EXPECT_FLOAT_EQ(info.position.x, 0);
-    EXPECT_FLOAT_EQ(info.position.y, 0);
-    EXPECT_FALSE(info.visible);
-    EXPECT_EQ(info.bedImage, nullptr);
 }
 
 TEST_F(BehaviorPomodoroTest, WorkPhaseForceItemFetchNegative) {
@@ -297,7 +281,7 @@ TEST_F(BehaviorPomodoroTest, SleepingGooseLeavesTheNoteAlone) {
     ASSERT_NE(b, nullptr);
     b->init(ctx);
     ActorManager::Instance().removeAllDroppedItems();
-    goose->pos = BehaviorStateManager::Instance().Get<PomodoroState>(1, "pomodoro")->bedPosition;
+    goose->pos = Pomodoro_GetBedInfo().position;
     goose->state = GooseState::RETURNING;
     goose->heldItem = new ItemData();
     goose->heldItem->type = ItemData::TEXT;
@@ -325,17 +309,16 @@ TEST_F(BehaviorPomodoroTest, SleptGooseChasesInTheAggressiveBreak) {
     auto* b = BehaviorRegistry::Instance().Get("pomodoro");
     ASSERT_NE(b, nullptr);
     b->init(ctx);
-    auto* state = BehaviorStateManager::Instance().Get<PomodoroState>(1, "pomodoro");
-    ASSERT_NE(state, nullptr);
-    goose->pos = state->bedPosition;
+    ASSERT_NE(Timer(), nullptr);
+    goose->pos = Pomodoro_GetBedInfo().position;
     b->tick(goose, ctx, 0.016, 0.1);
     b->tick(goose, ctx, 0.016, 0.2);
     ASSERT_TRUE(goose->isResting) << "the goose never slept";
 
     const double breakTime = g_config.behaviors.pomodoro.workMinutes * 60.0 + 1.0;
     b->tick(goose, ctx, 0.016, breakTime);
-    ASSERT_NE(state->phase, PomodoroPhase::Work);
-    ASSERT_TRUE(state->isAggressive);
+    ASSERT_NE(Timer()->phase, PomodoroPhase::Work);
+    ASSERT_TRUE(Timer()->isAggressive);
     EXPECT_FALSE(goose->isResting);
     const Vector2 bed = goose->pos;
     goose->target = {200, 200};
@@ -361,9 +344,8 @@ TEST_F(BehaviorPomodoroTest, BedPositionUpdatesFromNegative) {
     ASSERT_NE(b, nullptr);
     b->init(ctx);
 
-    auto* state = BehaviorStateManager::Instance().Get<PomodoroState>(1, "pomodoro");
-    ASSERT_NE(state, nullptr);
-    EXPECT_EQ(state->bedPosition.x, -1);
+    ASSERT_NE(Timer(), nullptr);
+    EXPECT_EQ(Pomodoro_GetBedInfo().position.x, -1);
 
     g_world.screenWidth = 1920;
     g_world.screenHeight = 1080;
@@ -371,7 +353,7 @@ TEST_F(BehaviorPomodoroTest, BedPositionUpdatesFromNegative) {
     ctx.time = 0.1;
     b->tick(goose, ctx, 0.016, 0.1);
 
-    EXPECT_FLOAT_EQ(state->bedPosition.x, 1770);
+    EXPECT_FLOAT_EQ(Pomodoro_GetBedInfo().position.x, 1770);
 }
 
 TEST_F(BehaviorPomodoroTest, NonAggressiveBreakNoRotation) {
@@ -383,10 +365,9 @@ TEST_F(BehaviorPomodoroTest, NonAggressiveBreakNoRotation) {
     ctx.time = 65.0;
     b->tick(goose, ctx, 0.016, 65.0);
 
-    auto* state = BehaviorStateManager::Instance().Get<PomodoroState>(1, "pomodoro");
-    ASSERT_NE(state, nullptr);
-    EXPECT_EQ(state->phase, PomodoroPhase::Break);
-    EXPECT_FALSE(state->isAggressive);
+    ASSERT_NE(Timer(), nullptr);
+    EXPECT_EQ(Timer()->phase, PomodoroPhase::Break);
+    EXPECT_FALSE(Timer()->isAggressive);
 
     EXPECT_FALSE(goose->isResting);
 }
@@ -410,8 +391,8 @@ TEST_F(BehaviorPomodoroTest, NonAggressiveBreakResetsAccumulatedRotation) {
 
     auto* state = BehaviorStateManager::Instance().Get<PomodoroState>(1, "pomodoro");
     ASSERT_NE(state, nullptr);
-    EXPECT_EQ(state->phase, PomodoroPhase::Break);
-    EXPECT_FALSE(state->isAggressive);
+    EXPECT_EQ(Timer()->phase, PomodoroPhase::Break);
+    EXPECT_FALSE(Timer()->isAggressive);
 
     state->accumulatedRotation = 90.0f;
     state->speedMultiplierApplied = true;

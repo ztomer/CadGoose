@@ -115,6 +115,11 @@ protected:
         g_config.movement.baseRunSpeed = savedBaseRunSpeed;
     }
 
+    // The one work timer of the desktop.
+    static PomodoroWorldState* Timer() {
+        return BehaviorStateManager::Instance().GetWorld<PomodoroWorldState>("pomodoro");
+    }
+
     PomoSpyGoose* goose;
     BehaviorContext ctx{};
 

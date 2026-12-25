@@ -4,54 +4,28 @@
 
 #import "effect_registration.h"
 #import "pomodoro_bed.h"
-#import "world.h"
-#import "actor.h"
+#import <algorithm>
+#import <cmath>
 
 static std::vector<Vector2> PomodoroBed_GetPositions() {
-    std::vector<Vector2> positions;
-    for (auto* goose : ActorManager::Instance().getGeese()) {
-        auto bedInfo = Pomodoro_GetBedInfo(goose->id);
-        if (bedInfo.visible) {
-            positions.push_back(bedInfo.position);
-        }
-    }
-    return positions;
-}
-
-static float PomodoroBed_GetRadius(const Vector2& pos) {
-    for (auto* goose : ActorManager::Instance().getGeese()) {
-        auto bedInfo = Pomodoro_GetBedInfo(goose->id);
-        if (bedInfo.visible && bedInfo.bedImage &&
-            std::abs(bedInfo.position.x - pos.x) < 1.0f && std::abs(bedInfo.position.y - pos.y) < 1.0f) {
-            CGImageRef img = (CGImageRef)bedInfo.bedImage;
-            float w = (float)CGImageGetWidth(img);
-            float h = (float)CGImageGetHeight(img);
-            return std::max(w, h) * 0.5f;
-        }
-    }
-    return 30.0f;
+    const auto bed = Pomodoro_GetBedInfo();
+    if (!bed.visible) return {};
+    return {bed.position};
 }
 
 static bool PomodoroBed_ExistsAt(const Vector2& pos) {
-    for (auto* goose : ActorManager::Instance().getGeese()) {
-        auto bedInfo = Pomodoro_GetBedInfo(goose->id);
-        if (bedInfo.visible && std::abs(bedInfo.position.x - pos.x) < 1.0f && std::abs(bedInfo.position.y - pos.y) < 1.0f) {
-            return true;
-        }
-    }
-    return false;
+    const auto bed = Pomodoro_GetBedInfo();
+    return bed.visible && std::abs(bed.position.x - pos.x) < 1.0f && std::abs(bed.position.y - pos.y) < 1.0f;
+}
+
+static float PomodoroBed_GetRadius(const Vector2& pos) {
+    CGImageRef img = (CGImageRef)Pomodoro_GetBedInfo().bedImage;
+    if (!img || !PomodoroBed_ExistsAt(pos)) return 30.0f;
+    return std::max((float)CGImageGetWidth(img), (float)CGImageGetHeight(img)) * 0.5f;
 }
 
 static void PomodoroBed_ConfigureWindow(EffectWindow* win, const Vector2& pos) {
-    for (auto* goose : ActorManager::Instance().getGeese()) {
-        auto bedInfo = Pomodoro_GetBedInfo(goose->id);
-        if (bedInfo.visible && bedInfo.bedImage &&
-            std::abs(bedInfo.position.x - pos.x) < 1.0f && std::abs(bedInfo.position.y - pos.y) < 1.0f) {
-            win.gooseId = goose->id;
-            win.cgImage = bedInfo.bedImage;
-            return;
-        }
-    }
+    if (PomodoroBed_ExistsAt(pos)) win.cgImage = Pomodoro_GetBedInfo().bedImage;
 }
 
 static struct PomodoroBedRegistration {

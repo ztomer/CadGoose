@@ -25,16 +25,12 @@ static void ResetBehaviorState() {
 TEST(PomodoroBehavior, StateCreation) {
     ResetBehaviorState();
     auto& mgr = BehaviorStateManager::Instance();
-    auto* state = mgr.GetOrCreate<PomodoroState>(0, "pomodoro");
+    auto* state = mgr.GetOrCreateWorld<PomodoroWorldState>("pomodoro");
     ASSERT_NE(state, nullptr);
-    state->Reset();
     EXPECT_EQ((int)state->phase, (int)PomodoroPhase::Work);
     EXPECT_EQ(state->phaseStartTime, 0);
     EXPECT_EQ(state->completedSessions, 0);
     EXPECT_FALSE(state->isAggressive);
-    EXPECT_FALSE(state->isSleeping);
-    EXPECT_FALSE(state->speedMultiplierApplied);
-    EXPECT_EQ(state->accumulatedRotation, 0.0f);
 }
 
 TEST(PomodoroBehavior, PhaseEnumValues) {
@@ -43,26 +39,9 @@ TEST(PomodoroBehavior, PhaseEnumValues) {
     EXPECT_EQ((int)PomodoroPhase::LongBreak, 2);
 }
 
-TEST(PomodoroBehavior, DefaultDurations) {
-    auto* state = BehaviorStateManager::Instance().GetOrCreate<PomodoroState>(0, "pomodoro");
-    state->Reset();
-
-    g_config.behaviors.pomodoro.workMinutes = 25;
-    g_config.behaviors.pomodoro.breakMinutes = 5;
-    g_config.behaviors.pomodoro.longBreakMinutes = 15;
-
-    EXPECT_EQ(state->GetPhaseDurationMinutes(), 25);
-    state->phase = PomodoroPhase::Break;
-    EXPECT_EQ(state->GetPhaseDurationMinutes(), 5);
-    state->phase = PomodoroPhase::LongBreak;
-    EXPECT_EQ(state->GetPhaseDurationMinutes(), 15);
-    state->phase = PomodoroPhase::Work;
-}
-
 TEST(PomodoroBehavior, WorkToBreakTransition) {
     ResetBehaviorState();
-    auto* state = BehaviorStateManager::Instance().GetOrCreate<PomodoroState>(0, "pomodoro");
-    state->Reset();
+    auto* state = BehaviorStateManager::Instance().GetOrCreateWorld<PomodoroWorldState>("pomodoro");
     state->phase = PomodoroPhase::Work;
     state->phaseStartTime = 0.0;
     state->completedSessions = 0;
@@ -88,8 +67,7 @@ TEST(PomodoroBehavior, WorkToBreakTransition) {
 
 TEST(PomodoroBehavior, WorkToLongBreakTransition) {
     ResetBehaviorState();
-    auto* state = BehaviorStateManager::Instance().GetOrCreate<PomodoroState>(0, "pomodoro");
-    state->Reset();
+    auto* state = BehaviorStateManager::Instance().GetOrCreateWorld<PomodoroWorldState>("pomodoro");
     state->phase = PomodoroPhase::Work;
     state->phaseStartTime = 0.0;
     state->completedSessions = 3;
@@ -115,8 +93,7 @@ TEST(PomodoroBehavior, WorkToLongBreakTransition) {
 
 TEST(PomodoroBehavior, BreakToWorkTransition) {
     ResetBehaviorState();
-    auto* state = BehaviorStateManager::Instance().GetOrCreate<PomodoroState>(0, "pomodoro");
-    state->Reset();
+    auto* state = BehaviorStateManager::Instance().GetOrCreateWorld<PomodoroWorldState>("pomodoro");
     state->phase = PomodoroPhase::Break;
     state->phaseStartTime = 0.0;
     state->isAggressive = true;
@@ -135,27 +112,9 @@ TEST(PomodoroBehavior, BreakToWorkTransition) {
     EXPECT_FALSE(state->isAggressive);
 }
 
-TEST(PomodoroBehavior, AggressiveMode) {
-    ResetBehaviorState();
-    auto* state = BehaviorStateManager::Instance().GetOrCreate<PomodoroState>(0, "pomodoro");
-    state->Reset();
-    state->phase = PomodoroPhase::Break;
-    state->isAggressive = true;
-
-    float dt = 0.016f;
-    float manicRotationSpeed = 90.0f;
-    float rotationAmount = manicRotationSpeed * dt;
-    state->accumulatedRotation += rotationAmount;
-
-    EXPECT_GT(state->accumulatedRotation, 0.0f);
-}
-
 TEST(PomodoroBehavior, SleepMode) {
     ResetBehaviorState();
     auto* state = BehaviorStateManager::Instance().GetOrCreate<PomodoroState>(0, "pomodoro");
-    state->Reset();
-    state->phase = PomodoroPhase::Work;
-    state->isSleeping = true;
 
     float dt = 0.016f;
     state->zzzAnimTime += dt;

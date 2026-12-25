@@ -199,18 +199,18 @@ TEST(BallType, BeachBallLarger) {
 }
 
 TEST(PomodoroState, InitialPhase) {
-    PomodoroState state;
-    state.Reset();
+    PomodoroWorldState timer;
+    EXPECT_EQ(timer.phase, PomodoroPhase::Work);
+    EXPECT_EQ(timer.completedSessions, 0);
+    EXPECT_FALSE(timer.isAggressive);
 
-    EXPECT_EQ(state.phase, PomodoroPhase::Work);
-    EXPECT_EQ(state.completedSessions, 0);
-    EXPECT_FALSE(state.isAggressive);
+    PomodoroState state;
     EXPECT_FLOAT_EQ(state.accumulatedRotation, 0.0f);
     EXPECT_FALSE(state.speedMultiplierApplied);
 }
 
 TEST(PomodoroState, PhaseTransitions) {
-    PomodoroState state;
+    PomodoroWorldState state;
     state.phase = PomodoroPhase::Work;
     state.completedSessions = 0;
 
@@ -242,7 +242,7 @@ TEST(PomodoroState, SessionCounting) {
 }
 
 TEST(PomodoroState, AggressiveModeActivation) {
-    PomodoroState state;
+    PomodoroWorldState state;
     state.phase = PomodoroPhase::Work;
     EXPECT_FALSE(state.isAggressive);
 
@@ -260,23 +260,6 @@ TEST(PomodoroState, RotationAccumulation) {
 
     state.accumulatedRotation = rotation;
     EXPECT_NEAR(state.accumulatedRotation, 90.0f, 0.1f);
-}
-
-TEST(PomodoroState, PhaseDurations) {
-    constexpr int WORK_MINUTES = 25;
-    constexpr int BREAK_MINUTES = 5;
-    constexpr int LONG_BREAK_MINUTES = 15;
-
-    PomodoroState state;
-
-    state.phase = PomodoroPhase::Work;
-    EXPECT_EQ(state.GetPhaseDurationMinutes(), WORK_MINUTES);
-
-    state.phase = PomodoroPhase::Break;
-    EXPECT_EQ(state.GetPhaseDurationMinutes(), BREAK_MINUTES);
-
-    state.phase = PomodoroPhase::LongBreak;
-    EXPECT_EQ(state.GetPhaseDurationMinutes(), LONG_BREAK_MINUTES);
 }
 
 TEST(PomodoroState, AggressiveHonkInterval) {

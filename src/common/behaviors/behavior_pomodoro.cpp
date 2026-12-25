@@ -7,6 +7,7 @@
 #include "behaviors/states/pomodoro_state.h"
 #include "event_bus.h"
 #include "pomodoro_bed.h"
+#include "actor.h"
 #include "goose.h"
 #include "../goose_behaviors.h"
 #include "config.h"
@@ -77,18 +78,9 @@ static void* s_bedImage = nullptr;
 static void* s_zzzImages[3] = {nullptr, nullptr, nullptr};
 #endif
 
-// Exposed for EffectWindowManager
-PomodoroBedInfo Pomodoro_GetBedInfo(int gooseId) {
-    auto* state = BehaviorStateManager::Instance().Get<PomodoroState>(gooseId, "pomodoro");
-    if (!state) return {Vector2{0, 0}, false, nullptr};
-    return {state->bedPosition, state->isSleeping, (void*)s_bedImage};
-}
-
-// Bed anchor: bottom-right corner with a fixed margin. Defers reading
-// screen dims until they're non-zero — at init() the renderer hasn't
-// always assigned g_world.screenWidth/Height yet, which historically
-// stuck the bed at the top-left corner of the screen and stopped the
-// sleep trigger from ever firing.
+// The one bed: bottom-right corner with a fixed margin. Worked out when asked,
+// never kept: at init() the renderer hasn't always assigned
+// g_world.screenWidth/Height yet, and a screen can change its size.
 static Vector2 ComputeBedPosition() {
     float w = (float)g_world.screenWidth;
     float h = (float)g_world.screenHeight;
@@ -96,11 +88,31 @@ static Vector2 ComputeBedPosition() {
     return { w - kBedMarginX, h - kBedMarginY };
 }
 
+// Exposed for EffectWindowManager: the bed shows while a goose sleeps in it.
+PomodoroBedInfo Pomodoro_GetBedInfo() {
+    bool visible = false;
+    for (const Goose* goose : ActorManager::Instance().getGeese()) {
+        auto* state = BehaviorStateManager::Instance().Get<PomodoroState>(goose->id, "pomodoro");
+        if (state && state->isSleeping) visible = true;
+    }
+    return {ComputeBedPosition(), visible, (void*)s_bedImage};
+}
+
+// The person's timer. It starts with the first goose, and ends with the switch
+// or with Clear Geese (AppActions_ClearGeese).
+static PomodoroWorldState& Timer(double now) {
+    auto* timer = BehaviorStateManager::Instance().GetOrCreateWorld<PomodoroWorldState>("pomodoro");
+    if (!timer->started) {
+        timer->started = true;
+        timer->phaseStartTime = now;
+    }
+    return *timer;
+}
+
 static void init(BehaviorContext& ctx) {
     auto* state = BehaviorStateManager::Instance().GetOrCreate<PomodoroState>(ctx.goose->id, "pomodoro");
     state->Reset();
-    state->phaseStartTime = ctx.time;
-    state->bedPosition = ComputeBedPosition();
+    Timer(ctx.time);
 
 #ifdef __APPLE__
     if (!s_bedImage) {
@@ -122,12 +134,35 @@ static double GetPhaseDuration(PomodoroPhase phase) {
     return kDefaultWorkMinutes * kSecondsPerMinute;
 }
 
+// The first goose to tick after the end of a phase starts the next one for all.
+static void AdvancePhase(PomodoroWorldState& timer, int gooseId, double time) {
+    if (time - timer.phaseStartTime < GetPhaseDuration(timer.phase)) return;
+
+    const auto& cfg = g_config.behaviors.pomodoro;
+    if (timer.phase == PomodoroPhase::Work) {
+        timer.completedSessions++;
+        if (timer.completedSessions >= cfg.sessionsBeforeLongBreak) {
+            timer.phase = PomodoroPhase::LongBreak;
+            timer.completedSessions = 0;
+        } else {
+            timer.phase = PomodoroPhase::Break;
+        }
+        timer.isAggressive = cfg.enableAggressiveMode;
+    } else {
+        timer.phase = PomodoroPhase::Work;
+        timer.isAggressive = false;
+    }
+    timer.phaseStartTime = time;
+    EventBus::Instance().Publish(PomodoroPhaseChangedEvent{gooseId, static_cast<int>(timer.phase), time});
+}
+
 static void tick(Goose* goose, BehaviorContext& ctx, double dt, double time) {
     auto* state = BehaviorStateManager::Instance().GetOrCreate<PomodoroState>(goose->id, "pomodoro");
     const auto& cfg = g_config.behaviors.pomodoro;
 
     if (!g_config.behaviors.systems.pomodoro) {
         goose->isResting = false;
+        state->isSleeping = false;
         if (state->accumulatedRotation > 0) {
             goose->dir -= state->accumulatedRotation;
             state->accumulatedRotation = 0;
@@ -139,43 +174,11 @@ static void tick(Goose* goose, BehaviorContext& ctx, double dt, double time) {
         return;
     }
 
-    // Catch up on the bed position if init() ran before the renderer
-    // populated screen dims, or if the screen was resized since.
-    Vector2 expectedBed = ComputeBedPosition();
-    if (expectedBed.x > 0 && expectedBed.y > 0 &&
-        (state->bedPosition.x <= 0 || state->bedPosition.y <= 0 ||
-         std::abs(state->bedPosition.x - expectedBed.x) > 1.0f ||
-         std::abs(state->bedPosition.y - expectedBed.y) > 1.0f)) {
-        state->bedPosition = expectedBed;
-    }
+    PomodoroWorldState& timer = Timer(time);
+    AdvancePhase(timer, goose->id, time);
+    if (timer.phase != PomodoroPhase::Work) state->isSleeping = false;
 
-    double elapsed = time - state->phaseStartTime;
-    double phaseDuration = GetPhaseDuration(state->phase);
-
-    if (elapsed >= phaseDuration) {
-        if (state->phase == PomodoroPhase::Work) {
-            state->completedSessions++;
-            if (state->completedSessions >= cfg.sessionsBeforeLongBreak) {
-                state->phase = PomodoroPhase::LongBreak;
-                state->completedSessions = 0;
-                state->isAggressive = cfg.enableAggressiveMode;
-            } else {
-                state->phase = PomodoroPhase::Break;
-                state->isAggressive = cfg.enableAggressiveMode;
-            }
-            state->isSleeping = false;
-        } else {
-            state->phase = PomodoroPhase::Work;
-            state->isAggressive = false;
-            state->isSleeping = false;
-            state->bedPosition = ComputeBedPosition();
-        }
-        state->phaseStartTime = time;
-        elapsed = 0;
-        EventBus::Instance().Publish(PomodoroPhaseChangedEvent{goose->id, static_cast<int>(state->phase), time});
-    }
-
-    if (state->phase == PomodoroPhase::Work) {
+    if (timer.phase == PomodoroPhase::Work) {
         if (goose->state == GooseState::FETCHING || goose->state == GooseState::RETURNING) {
             DropHeldItem(*goose, time, g_world.screenWidth, g_world.screenHeight);
             goose->state = GooseState::WANDER;
@@ -183,17 +186,17 @@ static void tick(Goose* goose, BehaviorContext& ctx, double dt, double time) {
         goose->forceItemFetch = FetchType::Random;
 
         if (!state->isSleeping) {
-            float bedMargin = kBedMarginX;
-            float distToBed = Vector2::Distance(goose->pos, state->bedPosition);
+            const Vector2 bed = ComputeBedPosition();
+            float distToBed = Vector2::Distance(goose->pos, bed);
             float arrivalThreshold = kArrivalThreshold;
 
             if (distToBed > arrivalThreshold) {
                 goose->isResting = false;
-                Vector2 toBed = state->bedPosition - goose->pos;
+                Vector2 toBed = bed - goose->pos;
                 Vector2 dir = Vector2::Normalize(toBed);
                 float walkSpeed = g_config.movement.baseWalkSpeed;
                 goose->vel = dir * walkSpeed;
-                goose->target = state->bedPosition;
+                goose->target = bed;
                 goose->currentSpeed = walkSpeed;
 
                 float targetAngle = std::atan2(dir.y, dir.x) * RAD_TO_DEG;
@@ -236,7 +239,7 @@ static void tick(Goose* goose, BehaviorContext& ctx, double dt, double time) {
             goose->currentSpeed = 0.0f;
             state->speedMultiplierApplied = false;
         }
-    } else if (state->isAggressive && (state->phase == PomodoroPhase::Break || state->phase == PomodoroPhase::LongBreak)) {
+    } else if (timer.isAggressive && (timer.phase == PomodoroPhase::Break || timer.phase == PomodoroPhase::LongBreak)) {
         goose->isResting = false;
         float rotationAmount = kManicRotationSpeed * (float)dt;
         goose->dir += rotationAmount;
@@ -275,29 +278,30 @@ static void render(Goose* goose, BehaviorContext& ctx, IRenderer* irenderer) {
     if (!irenderer) return;
 
     auto* state = BehaviorStateManager::Instance().Get<PomodoroState>(goose->id, "pomodoro");
-    if (!state) return;
+    const auto* timer = BehaviorStateManager::Instance().GetWorld<PomodoroWorldState>("pomodoro");
+    if (!state || !timer) return;
 
     IRenderer& renderer = *irenderer;
 
-    double elapsed = ctx.time - state->phaseStartTime;
-    double remaining = GetPhaseDuration(state->phase) - elapsed;
+    double elapsed = ctx.time - timer->phaseStartTime;
+    double remaining = GetPhaseDuration(timer->phase) - elapsed;
     int minutes = (int)(remaining / kSecondsPerMinute);
     int seconds = (int)fmod(remaining, kSecondsPerMinute);
 
     const char* phaseLabel = "R";
     float bgR = kFallbackBgR, bgG = kFallbackBgG, bgB = kFallbackBgB;
 
-    switch (state->phase) {
+    switch (timer->phase) {
         case PomodoroPhase::Work:
             phaseLabel = "R";
             bgR = kWorkBgR; bgG = kWorkBgG; bgB = kWorkBgB;
             break;
         case PomodoroPhase::Break:
-            phaseLabel = state->isAggressive ? "ATK!" : "B";
+            phaseLabel = timer->isAggressive ? "ATK!" : "B";
             bgR = kBreakBgR; bgG = kBreakBgG; bgB = kBreakBgB;
             break;
         case PomodoroPhase::LongBreak:
-            phaseLabel = state->isAggressive ? "ATK!" : "LB";
+            phaseLabel = timer->isAggressive ? "ATK!" : "LB";
             bgR = kBreakBgR; bgG = kBreakBgG; bgB = kBreakBgB;
             break;
     }
@@ -357,9 +361,9 @@ static void render(Goose* goose, BehaviorContext& ctx, IRenderer* irenderer) {
     renderer.RestoreState();
 }
 
-static Behavior g_pomodoroBehavior = BEHAVIOR_DEF_CUSTOM(
+static Behavior g_pomodoroBehavior = BEHAVIOR_DEF_WORLD(
     "pomodoro", "Pomodoro", "Pomodoro timer: goose rests during work, goes wild during break",
-    g_config.behaviors.systems.pomodoro, init, tick, render, cleanupPomoFont, false, false
+    g_config.behaviors.systems.pomodoro, init, tick, render, cleanupPomoFont, false
 );
 
 REGISTER_BEHAVIOR(g_pomodoroBehavior);

@@ -6,6 +6,7 @@
 - **Every goose eats every crumb (CG.WORLDTHINGS).** A new goose, or the switch turned off and on, emptied the list of crumbs and left their pictures: they lay there until they faded and nobody could eat them. And of several geese only the first ever ate. The crumb on the screen is the crumb now; there is no list beside it.
 - **Every goose uses the portals, and what is not on the screen does not work (CG.WORLDTHINGS).** Of several geese only the first knew where a portal was. Portals switched off and on again went on sending it about, unseen; and after Clear Geese the two pictures stayed and did nothing. A new goose also switched portals back on that the 0 key had switched off.
 - **A jail goes with its cage (CG.WORLDTHINGS).** With more than ten jails the oldest held nobody but its cage stayed on the screen. A jail switched off while no goose was there stayed for good, and held the next goose when it was switched on again.
+- **The work timer is the person's, not a goose's (CG.WORLDTHINGS).** Changing the look to or from Stalin made new geese and with them started the 25 minutes again; now the phase goes on. A second goose showed a timer of its own that ran from its own arrival; all geese show the same phase now. Clear Geese and the switch still start anew. The bed goes when the timer is switched off while a goose sleeps: it used to stay on the screen.
 
 ## December 25, 2026 — What does not work is gone
 

@@ -70,7 +70,7 @@ void AppActions_EnsureInitialGoose() {
     AppActions_SpawnGoose("");
 }
 
-void AppActions_ClearGeese() {
+static void RemoveGeese() {
     ActorManager::Instance().removeAllDroppedItems();
     g_world.footprints.clear();
 
@@ -89,6 +89,17 @@ void AppActions_ClearGeese() {
     }
     UiLogPush("Cleared all geese.");
 #endif
+}
+
+void AppActions_ClearGeese() {
+    RemoveGeese();
+    // The person starts over: the next goose begins a new work phase.
+    BehaviorStateManager::Instance().RemoveWorld("pomodoro");
+}
+
+void AppActions_RemakeGeese() {
+    RemoveGeese();
+    AppActions_EnsureInitialGoose();
 }
 
 #if defined(__linux__)

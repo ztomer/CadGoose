@@ -20,7 +20,6 @@ typedef NS_ENUM(NSInteger, EffectType) {
 @property (nonatomic, assign) float radius;
 @property (nonatomic, assign) double currentTime;
 @property (nonatomic, assign) void* cgImage; // CGImageRef for pomodoro bed
-@property (nonatomic, assign) int gooseId; // For per-goose effects (pomodoro bed)
 - (instancetype)initWithFrame:(NSRect)frame effectType:(EffectType)type;
 @end
 
@@ -30,7 +29,6 @@ typedef NS_ENUM(NSInteger, EffectType) {
 @property (nonatomic, assign) float posY;
 @property (nonatomic, assign) float radius;
 @property (nonatomic, assign) void* cgImage; // CGImageRef for pomodoro bed
-@property (nonatomic, assign) int gooseId; // For per-goose effects (pomodoro bed)
 - (instancetype)initWithType:(EffectType)type posX:(float)x posY:(float)y radius:(float)rad cgImage:(void*)img;
 - (void)updatePosition;
 - (void)closeAndRemove;

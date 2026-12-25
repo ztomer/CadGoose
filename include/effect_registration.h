@@ -27,7 +27,7 @@ struct EffectRegistration {
     // Returns true if an effect still exists at given position (for stale window cleanup)
     bool (*existsAt)(const Vector2& pos);
 
-    // Optional: configure window properties beyond position/radius (e.g. gooseId, cgImage)
+    // Optional: configure window properties beyond position/radius (e.g. cgImage)
     void (*configureWindow)(EffectWindow* win, const Vector2& pos);
 
     // Optional: configure content view properties for drawing (e.g. growth, hue, stemHeight)

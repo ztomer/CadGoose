@@ -51,11 +51,10 @@ TEST_F(BehaviorPomodoroTest, RenderBreakLabel) {
     UseDistinctPhaseMinutes();
     b->init(ctx);
 
-    auto* state = BehaviorStateManager::Instance().Get<PomodoroState>(1, "pomodoro");
-    ASSERT_NE(state, nullptr);
-    state->phase = PomodoroPhase::Break;
-    state->isAggressive = false;
-    state->phaseStartTime = ctx.time;
+    ASSERT_NE(Timer(), nullptr);
+    Timer()->phase = PomodoroPhase::Break;
+    Timer()->isAggressive = false;
+    Timer()->phaseStartTime = ctx.time;
     ctx.time += 35.0;
 
     goose->rig.neckHead = {100, 100};
@@ -67,7 +66,7 @@ TEST_F(BehaviorPomodoroTest, RenderBreakLabel) {
     EXPECT_EQ(renderer.textCount, 1);
     EXPECT_EQ(renderer.firstText, "B 05:25");
 
-    state->isAggressive = true;
+    Timer()->isAggressive = true;
     MockPomoRenderer attack;
     b->render(goose, ctx, &attack);
     EXPECT_EQ(attack.firstText, "ATK! 05:25");
@@ -79,11 +78,10 @@ TEST_F(BehaviorPomodoroTest, RenderLongBreakLabel) {
     UseDistinctPhaseMinutes();
     b->init(ctx);
 
-    auto* state = BehaviorStateManager::Instance().Get<PomodoroState>(1, "pomodoro");
-    ASSERT_NE(state, nullptr);
-    state->phase = PomodoroPhase::LongBreak;
-    state->isAggressive = false;
-    state->phaseStartTime = ctx.time;
+    ASSERT_NE(Timer(), nullptr);
+    Timer()->phase = PomodoroPhase::LongBreak;
+    Timer()->isAggressive = false;
+    Timer()->phaseStartTime = ctx.time;
     ctx.time += 35.0;
 
     goose->rig.neckHead = {100, 100};
@@ -95,7 +93,7 @@ TEST_F(BehaviorPomodoroTest, RenderLongBreakLabel) {
     EXPECT_EQ(renderer.textCount, 1);
     EXPECT_EQ(renderer.firstText, "LB 15:25");
 
-    state->isAggressive = true;
+    Timer()->isAggressive = true;
     MockPomoRenderer attack;
     b->render(goose, ctx, &attack);
     EXPECT_EQ(attack.firstText, "ATK! 15:25");

@@ -21,19 +21,18 @@ static void ResetPomodoroGlobals() {
 TEST(PomodoroQuiet, TimerResetsOnReInit) {
     ResetPomodoroGlobals();
 
-    auto* state = BehaviorStateManager::Instance().GetOrCreate<PomodoroState>(0, "pomodoro");
+    auto* state = BehaviorStateManager::Instance().GetOrCreateWorld<PomodoroWorldState>("pomodoro");
     state->phase = PomodoroPhase::Work;
     state->phaseStartTime = 100.0;
     state->completedSessions = 3;
-    state->isSleeping = true;
 
     // Simulate re-init (what happens when behavior is re-enabled)
-    state->Reset();
+    BehaviorStateManager::Instance().RemoveWorld("pomodoro");
+    state = BehaviorStateManager::Instance().GetOrCreateWorld<PomodoroWorldState>("pomodoro");
     state->phaseStartTime = 200.0;
 
     EXPECT_EQ(state->phase, PomodoroPhase::Work);
     EXPECT_EQ(state->completedSessions, 0);
-    EXPECT_FALSE(state->isSleeping);
     EXPECT_EQ(state->phaseStartTime, 200.0);
 }
 
@@ -44,26 +43,23 @@ TEST(PomodoroQuiet, TimerResetsOnReInit) {
 TEST(PomodoroQuiet, PhaseTransition_WorkToBreak) {
     ResetPomodoroGlobals();
 
-    auto* state = BehaviorStateManager::Instance().GetOrCreate<PomodoroState>(0, "pomodoro");
+    auto* state = BehaviorStateManager::Instance().GetOrCreateWorld<PomodoroWorldState>("pomodoro");
     state->phase = PomodoroPhase::Work;
     state->phaseStartTime = 0.0;
     state->completedSessions = 0;
-    state->isSleeping = false;
 
     // Simulate work phase completion
     state->completedSessions++;
     state->phase = PomodoroPhase::Break;
-    state->isSleeping = false;
     state->phaseStartTime = 100.0;
 
     EXPECT_EQ(state->phase, PomodoroPhase::Break);
-    EXPECT_FALSE(state->isSleeping);
 }
 
 TEST(PomodoroQuiet, PhaseTransition_BreakToWork) {
     ResetPomodoroGlobals();
 
-    auto* state = BehaviorStateManager::Instance().GetOrCreate<PomodoroState>(0, "pomodoro");
+    auto* state = BehaviorStateManager::Instance().GetOrCreateWorld<PomodoroWorldState>("pomodoro");
     state->phase = PomodoroPhase::Break;
     state->phaseStartTime = 0.0;
     state->isAggressive = true;
@@ -71,7 +67,6 @@ TEST(PomodoroQuiet, PhaseTransition_BreakToWork) {
     // Simulate break phase completion
     state->phase = PomodoroPhase::Work;
     state->isAggressive = false;
-    state->isSleeping = false;
     state->phaseStartTime = 100.0;
 
     EXPECT_EQ(state->phase, PomodoroPhase::Work);

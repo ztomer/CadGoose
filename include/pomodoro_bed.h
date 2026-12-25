@@ -1,7 +1,7 @@
 // pomodoro_bed.h
 // Accessor for the rest-bed sprite owned by the pomodoro behavior.
 // Lives outside behavior_pomodoro.cpp because effect-window code in the
-// platform layer needs to query bed position/visibility per goose.
+// platform layer needs to query its position and visibility.
 
 #pragma once
 
@@ -13,4 +13,4 @@ struct PomodoroBedInfo {
     void* bedImage; // CGImageRef on macOS, opaque elsewhere
 };
 
-PomodoroBedInfo Pomodoro_GetBedInfo(int gooseId);
+PomodoroBedInfo Pomodoro_GetBedInfo();

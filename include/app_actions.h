@@ -21,6 +21,8 @@ Goose* AppActions_SpawnGoose(const std::string& name = "");
 Goose* AppActions_SpawnBabyStalin(const std::string& name = "");
 #endif
 void AppActions_ClearGeese();
+// The look changed the kind of goose: new geese, the same desktop.
+void AppActions_RemakeGeese();
 void AppActions_Quit();
 std::string AppActions_GetStatus();
 std::string AppActions_HandleCommand(const std::vector<std::string>& args);

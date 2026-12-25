@@ -246,8 +246,7 @@ static float* ColorFieldForIdentifier(NSString* ident) {
 
     // Mode switch from/to Stalin: re-spawn to switch goose type
     if ((mode == APPEARANCE_STALIN) != (oldMode == APPEARANCE_STALIN)) {
-        AppActions_ClearGeese();
-        AppActions_EnsureInitialGoose();
+        AppActions_RemakeGeese();
     }
 
     // Update status bar icon for new appearance mode
