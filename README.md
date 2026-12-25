@@ -43,6 +43,7 @@ xattr -dr com.apple.quarantine /Applications/CadGoose.app
 ```bash
 ./build_release.sh   # macOS Release (CI build) — debug logging compiled out
 ./build_debug.sh     # macOS Debug — debug logging enabled
+./build-debug.sh     # the same with AddressSanitizer, in build_asan/
 ./run.sh             # build + run build/CadGoose
 ```
 

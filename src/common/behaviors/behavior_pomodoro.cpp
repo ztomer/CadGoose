@@ -8,6 +8,7 @@
 #include "event_bus.h"
 #include "pomodoro_bed.h"
 #include "goose.h"
+#include "../goose_behaviors.h"
 #include "config.h"
 #include "world.h"
 #include "assets.h"
@@ -176,10 +177,7 @@ static void tick(Goose* goose, BehaviorContext& ctx, double dt, double time) {
 
     if (state->phase == PomodoroPhase::Work) {
         if (goose->state == GooseState::FETCHING || goose->state == GooseState::RETURNING) {
-            if (goose->heldItem) {
-                delete goose->heldItem;
-                goose->heldItem = nullptr;
-            }
+            DropHeldItem(*goose, time, g_world.screenWidth, g_world.screenHeight);
             goose->state = GooseState::WANDER;
         }
         goose->forceItemFetch = FetchType::Random;
@@ -239,6 +237,7 @@ static void tick(Goose* goose, BehaviorContext& ctx, double dt, double time) {
             state->speedMultiplierApplied = false;
         }
     } else if (state->isAggressive && (state->phase == PomodoroPhase::Break || state->phase == PomodoroPhase::LongBreak)) {
+        goose->isResting = false;
         float rotationAmount = kManicRotationSpeed * (float)dt;
         goose->dir += rotationAmount;
         state->accumulatedRotation += rotationAmount;

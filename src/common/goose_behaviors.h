@@ -18,6 +18,7 @@ void handleWander(Goose& g, double time, const CursorState& cursor, int w, int h
 
 // Fetch behaviors (goose_behaviors_fetch.cpp)
 void handleFetching(Goose& g, double time, int w, int h);
+void DropHeldItem(Goose& g, double time, int w, int h);
 void handleReturning(Goose& g, double time, int w, int h);
 void tryPickupItem(Goose& g, double time, int w, int h);
 

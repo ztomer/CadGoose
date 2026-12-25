@@ -134,3 +134,16 @@ if grep 'mimalloc.*\.o$' "$DIR/asan_inputs.txt"; then
     die "ENABLE_ASAN=ON links mimalloc into CadGooseTests: ASan aborts it before main"
 fi
 ok "ASan build: no mimalloc in CadGooseTests"
+
+# build-debug.sh promises Debug + ASan, and once configured Debug alone (CG.WORKPHASELOSES).
+# Its scripts run on copies, with a cmake that only writes down what it is asked.
+mkdir "$DIR/scripts" "$DIR/stub"
+cp "$REPO"/build.sh "$REPO"/build_debug.sh "$REPO"/build-debug.sh "$DIR/scripts/"
+printf '#!/bin/sh\necho "$@" >> "%s/asked.txt"\n' "$DIR" > "$DIR/stub/cmake"
+cp "$DIR/stub/cmake" "$DIR/stub/ninja"
+chmod +x "$DIR/stub/cmake" "$DIR/stub/ninja"
+PATH="$DIR/stub:$PATH" SKIP_DEPS=1 "$DIR/scripts/build-debug.sh" > "$DIR/debug.log" 2>&1 < /dev/null
+for want in -DCMAKE_BUILD_TYPE=Debug -DENABLE_ASAN=ON; do
+    grep -qe "$want" "$DIR/asked.txt" || die "build-debug.sh does not configure $want: $(cat "$DIR/asked.txt")"
+done
+ok "build-debug.sh configures Debug + ASan"

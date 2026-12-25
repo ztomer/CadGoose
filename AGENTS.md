@@ -27,7 +27,7 @@ new features here; they go to a separate fork.
 ```bash
 ./build.sh              # macOS Release: checks/installs Homebrew deps, self-heals a stale cache
 ./build_release.sh      # build-release/: Release + CG_DISABLE_DEBUG_LOG=ON (the CI/shipping build)
-./build_debug.sh        # build-debug/: Debug, logging on (ASan via EXTRA_CMAKE_ARGS=-DENABLE_ASAN=ON)
+./build_debug.sh        # build-debug/: Debug, logging on (with ASan: ./build-debug.sh, build_asan/)
 ./build_linux.sh        # Linux Release via Docker
 ./run.sh                # build, then run build/CadGoose
 ./build/CadGoose [--debug] [--foreground]

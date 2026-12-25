@@ -11,6 +11,8 @@
 - The local model's download function, which nothing called, is gone (CG.LLMDOWNLOADRELOAD). A model is found in its folder, as before.
 - Every answer of the local model was also kept in a queue that nothing emptied (CG.LLMDEADQUEUE). The queue is gone; the answer goes to whoever asked, as before.
 - **4.3 MB of fonts that never loaded are gone (CG.UNUSEDFONTS).** The app shipped sixteen faces of Maple Mono and asked macOS to load their folder; the call takes one file and refused it, so every window has always drawn the system font. The faces, the call and the 40 places that asked for them went; the windows look as before.
+- **The work phase keeps what the goose carries, and a slept goose runs in the wild break (CG.WORKPHASELOSES).** A note or picture in the beak when the work phase began was thrown away; it now falls where the goose stands. A goose that had slept through the work phase stood still in its bed for the whole aggressive break, honking: nothing told it that it no longer rests.
+- `./build-debug.sh` builds what it says, Debug with AddressSanitizer, in `build_asan/`. It had built plain Debug.
 
 ## December 25, 2026 — The goose's status, boredom, ball and portals
 

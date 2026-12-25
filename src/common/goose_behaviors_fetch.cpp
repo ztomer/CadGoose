@@ -76,7 +76,7 @@ void Goose::EndSnatch(double time, int w, int h) {
 }
 
 static bool shouldPickupItem(Goose& g) {
-    return !g.heldItem && (g.state == GooseState::WANDER || g.state == GooseState::FETCHING);
+    return !g.heldItem && !g.isResting && (g.state == GooseState::WANDER || g.state == GooseState::FETCHING);
 }
 
 static bool canPickupItem(double timeSinceDropped) {
@@ -171,54 +171,62 @@ void handleFetching(Goose& g, double time, int w, int h) {
     }
 }
 
+// Puts the item the goose carries into the world at its beak, kept on the screen.
+// The one way a goose lets go of an item that is still good.
+void DropHeldItem(Goose& g, double time, int w, int h) {
+    if (!g.heldItem) return;
+
+    DroppedItem drop;
+    drop.data = g.heldItem;
+
+    Vector2 btPoint = g.GetBeakTipDevice();
+    drop.pos = btPoint - WorldCoord::ItemHalfSize(g.heldItem).toVector2();
+    drop.rotation = g.dragRot;
+    drop.timeDropped = time;
+
+    if (std::isfinite(drop.pos.x) && std::isfinite(drop.pos.y) && std::isfinite(drop.rotation)) {
+        float minX = 0.0f, minY = 0.0f;
+        Vector2 itemHalf = WorldCoord::ItemHalfSize(g.heldItem).toVector2();
+        float maxX = std::max(minX, static_cast<float>(w) - itemHalf.x * 2.0f);
+        float maxY = std::max(minY, static_cast<float>(h) - itemHalf.y * 2.0f);
+        drop.pos.x = std::clamp(drop.pos.x, minX, maxX);
+        drop.pos.y = std::clamp(drop.pos.y, minY, maxY);
+
+        // Actor takes ownership of drop.data
+        int txnId = ++s_dropTxnId;
+        double t0 = GetTimeMs();
+        new DroppedItemActor(drop);
+        double t1 = GetTimeMs();
+        g.heldItem = nullptr;
+        double t2 = GetTimeMs();
+        const char* itemType = "unknown";
+        if (drop.data) {
+            switch (drop.data->type) {
+                case ItemData::MEME: itemType = "meme"; break;
+                case ItemData::TEXT: itemType = "text"; break;
+                case ItemData::TOY:  itemType = "toy"; break;
+            }
+        }
+        FETCH_LOG("[DROP_TIMING] txn=%d g%d type=%s pos=(%.0f,%.0f) t0=%.6f actorCreat=%.3fms nullHeld=%.3fms total=%.3fms\n",
+            txnId, g.id, itemType, drop.pos.x, drop.pos.y,
+            t0, (t1 - t0), (t2 - t1), (t2 - t0));
+        EventBus::Instance().Publish(ItemDroppedEvent{g.id, drop.pos.x, drop.pos.y, itemType});
+        FETCH_LOG("[FETCH] DropHeldItem g%d dropped item at (%.0f,%.0f) rot=%.1f\n",
+                g.id, drop.pos.x, drop.pos.y, drop.rotation);
+    } else {
+        FETCH_LOG("[FETCH] DropHeldItem g%d DISCARDING item (non-finite pos: %.1f,%.1f rot:%.1f)\n",
+                g.id, drop.pos.x, drop.pos.y, drop.rotation);
+        delete g.heldItem;
+    }
+
+    g.heldItem = nullptr;
+    g.dragInit = false;
+}
+
 void handleReturning(Goose& g, double time, int w, int h) {
     FETCH_LOG("[FETCH] handleReturning g%d called heldItem=%p\n", g.id, (void*)g.heldItem);
     if (g.heldItem) {
-        DroppedItem drop;
-        drop.data = g.heldItem;
-
-        Vector2 btPoint = g.GetBeakTipDevice();
-        drop.pos = btPoint - WorldCoord::ItemHalfSize(g.heldItem).toVector2();
-        drop.rotation = g.dragRot;
-        drop.timeDropped = time;
-
-        if (std::isfinite(drop.pos.x) && std::isfinite(drop.pos.y) && std::isfinite(drop.rotation)) {
-            float minX = 0.0f, minY = 0.0f;
-            Vector2 itemHalf = WorldCoord::ItemHalfSize(g.heldItem).toVector2();
-            float maxX = std::max(minX, static_cast<float>(w) - itemHalf.x * 2.0f);
-            float maxY = std::max(minY, static_cast<float>(h) - itemHalf.y * 2.0f);
-            drop.pos.x = std::clamp(drop.pos.x, minX, maxX);
-            drop.pos.y = std::clamp(drop.pos.y, minY, maxY);
-
-            // Actor takes ownership of drop.data
-            int txnId = ++s_dropTxnId;
-            double t0 = GetTimeMs();
-            new DroppedItemActor(drop);
-            double t1 = GetTimeMs();
-            g.heldItem = nullptr;
-            double t2 = GetTimeMs();
-            const char* itemType = "unknown";
-            if (drop.data) {
-                switch (drop.data->type) {
-                    case ItemData::MEME: itemType = "meme"; break;
-                    case ItemData::TEXT: itemType = "text"; break;
-                    case ItemData::TOY:  itemType = "toy"; break;
-                }
-            }
-            FETCH_LOG("[DROP_TIMING] txn=%d g%d type=%s pos=(%.0f,%.0f) t0=%.6f actorCreat=%.3fms nullHeld=%.3fms total=%.3fms\n",
-                txnId, g.id, itemType, drop.pos.x, drop.pos.y,
-                t0, (t1 - t0), (t2 - t1), (t2 - t0));
-            EventBus::Instance().Publish(ItemDroppedEvent{g.id, drop.pos.x, drop.pos.y, itemType});
-            FETCH_LOG("[FETCH] handleReturning g%d dropped item at (%.0f,%.0f) rot=%.1f\n",
-                    g.id, drop.pos.x, drop.pos.y, drop.rotation);
-        } else {
-            FETCH_LOG("[FETCH] handleReturning g%d DISCARDING item (non-finite pos: %.1f,%.1f rot:%.1f)\n",
-                    g.id, drop.pos.x, drop.pos.y, drop.rotation);
-            delete g.heldItem;
-        }
-
-        g.heldItem = nullptr;
-        g.dragInit = false;
+        DropHeldItem(g, time, w, h);
         g_assets.Bite();
     }
 
