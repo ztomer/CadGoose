@@ -1,5 +1,11 @@
 # Changelog
 
+## December 25, 2026 — A cleared goose is not called again
+
+- **The anger listeners end with their goose (CG.FREEDGOOSE).** Both captured the goose's address and nothing ended them when it was destroyed, so with anger on, the first honk or fast cursor move after a clear read freed memory. They now know the goose by its number, and the goose's anger state owns them through `EventSubscription` (`include/event_bus.h`), which unsubscribes when it is destroyed, reset or assigned over.
+- **A new goose hears each honk once.** The first tick after a spawn runs `init` a second time, and a removed goose's number is given out again; the old listeners stayed in both cases and a honk counted twice.
+- **`EventBus::Clear` no longer restarts its numbers**, so a subscription from before it cannot end a later one. The behavior state manager makes the bus before itself, so states that are left at exit can still unsubscribe.
+
 ## December 25, 2026 — One file that cannot be copied does not lose the settings
 
 - **The move to the app's own settings folder leaves out what it cannot copy (CG.SETTINGSMOVEFAILS).** One dead link, socket or unreadable file in the old shared folder used to stop the whole move without a word. Such an entry is now left out and named in the session log; the rest arrives. Links to folders stay links.

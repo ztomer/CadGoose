@@ -10,6 +10,7 @@
 #include <string>
 #include <mutex>
 #include <shared_mutex>
+#include <utility>
 
 #include "goose_math.h"
 
@@ -130,7 +131,8 @@ public:
     template<typename T>
     void Publish(const T& event);
 
-    // Clear all subscriptions (e.g. on goose cleanup)
+    // Clear all subscriptions (e.g. on goose cleanup). Numbers are not reused:
+    // an EventSubscription from before Clear must not end a later one.
     void Clear();
 
 private:
@@ -140,6 +142,29 @@ private:
     std::unordered_map<EventType, std::vector<std::pair<SubscriptionId, std::function<void(const void*)>>>> handlers_;
     std::unordered_map<SubscriptionId, EventType> subscriptionMap_;
     SubscriptionId nextId_ = 1;
+};
+
+// Owns one subscription and ends it when destroyed, reset or assigned over.
+// A listener that belongs to an object is held by that object in one of these,
+// and captures the object's number, not its address: a Publish that is already
+// running may still call it once after it has ended.
+class EventSubscription {
+public:
+    EventSubscription() = default;
+    explicit EventSubscription(SubscriptionId id) : id_(id) {}
+    EventSubscription(EventSubscription&& other) noexcept : id_(std::exchange(other.id_, 0)) {}
+    EventSubscription& operator=(EventSubscription other) noexcept {
+        std::swap(id_, other.id_);
+        return *this;
+    }
+    ~EventSubscription() { Reset(); }
+
+    void Reset() {
+        if (id_ != 0) EventBus::Instance().Unsubscribe(std::exchange(id_, 0));
+    }
+
+private:
+    SubscriptionId id_ = 0;
 };
 
 // ============================================================

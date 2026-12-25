@@ -6,6 +6,7 @@
 #include <shared_mutex>
 #include <string>
 #include "behavior_state.h"
+#include "event_bus.h"
 
 class BehaviorStateManager {
 public:
@@ -71,7 +72,9 @@ public:
     }
 
 private:
-    BehaviorStateManager() = default;
+    // States hold EventSubscriptions, so the bus must outlive them: made first,
+    // it is destroyed last.
+    BehaviorStateManager() { EventBus::Instance(); }
 
     // B-fix: FNV-1a on raw char* — no std::string allocation, same 64-bit key space.
     static uint64_t MakeKey(int gooseId, const char* behaviorId) {

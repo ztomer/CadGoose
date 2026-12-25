@@ -383,6 +383,43 @@ TEST(EventBusTest, CrossBehaviorScenario) {
     EXPECT_EQ(angerLevel, 3);
 }
 
+// A number from before Clear must not end a listener made after it.
+TEST(EventBusTest, ClearDoesNotReuseNumbers) {
+    auto& bus = EventBus::Instance();
+    bus.Clear();
+    int calls = 0;
+    const SubscriptionId stale = bus.Subscribe<GooseHonkedEvent>([](const GooseHonkedEvent&) {});
+    bus.Clear();
+    bus.Subscribe<GooseHonkedEvent>([&calls](const GooseHonkedEvent&) { ++calls; });
+    bus.Unsubscribe(stale);
+    bus.Publish(GooseHonkedEvent{1, 0, 0, 0});
+    EXPECT_EQ(calls, 1);
+    bus.Clear();
+}
+
+TEST(EventBusTest, EventSubscriptionEndsWithItsOwner) {
+    auto& bus = EventBus::Instance();
+    bus.Clear();
+    int first = 0, second = 0;
+    auto honk = [&bus] { bus.Publish(GooseHonkedEvent{1, 0, 0, 0}); };
+    {
+        EventSubscription a(bus.Subscribe<GooseHonkedEvent>([&first](const GooseHonkedEvent&) { ++first; }));
+        EventSubscription moved(std::move(a));
+        a.Reset(); // moved from: ends nothing
+        honk();
+        EXPECT_EQ(first, 1);
+
+        // Assigning over a subscription ends the one it held.
+        moved = EventSubscription(bus.Subscribe<GooseHonkedEvent>([&second](const GooseHonkedEvent&) { ++second; }));
+        honk();
+        EXPECT_EQ(first, 1);
+        EXPECT_EQ(second, 1);
+    }
+    honk();
+    EXPECT_EQ(first, 1);
+    EXPECT_EQ(second, 1);
+}
+
 TEST(EventBusTest, UnsubscribeNonExistent) {
     EventBus::Instance().Clear();
     // Should not crash

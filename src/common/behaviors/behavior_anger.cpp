@@ -14,6 +14,7 @@
 
 static constexpr float kAngerMaxLevel = 100.0f;
 static constexpr float kAngerHonkIncrease = 15.0f;
+static constexpr float kAngerCursorIncrease = 5.0f;
 static constexpr float kAngerDefaultDistToCursor = 1000.0f;
 static constexpr float kAngerFlashBaseAlpha = 0.4f;
 static constexpr float kAngerFlashAlphaAmp = 0.3f;
@@ -28,34 +29,32 @@ static constexpr float kAngerAuraBaseRadius = 15.0f;
 static constexpr float kAngerAuraRadiusAmp = 20.0f;
 
 
+// The listeners find the state by the goose's number: the goose may be gone by
+// the time one is called. The state owns them, so they end with it.
+static void subscribe(int gooseId, AngerState& state) {
+    state.honkSub = EventSubscription(EventBus::Instance().Subscribe<GooseHonkedEvent>([gooseId](const GooseHonkedEvent& e) {
+        if (e.gooseId != gooseId) return;
+        if (auto* s = BehaviorStateManager::Instance().Get<AngerState>(gooseId, "anger")) {
+            s->angerLevel = std::min(kAngerMaxLevel, s->angerLevel + kAngerHonkIncrease);
+            s->lastAngerIncrease = e.time;
+        }
+    }));
+    state.cursorSub = EventSubscription(EventBus::Instance().Subscribe<CursorFastMoveEvent>([gooseId](const CursorFastMoveEvent& e) {
+        if (auto* s = BehaviorStateManager::Instance().Get<AngerState>(gooseId, "anger")) {
+            float dist = std::hypot(s->goosePos.x - e.x, s->goosePos.y - e.y);
+            if (dist < g_config.behaviors.anger.cursorRadius) {
+                s->angerLevel = std::min(kAngerMaxLevel, s->angerLevel + kAngerCursorIncrease);
+            }
+        }
+    }));
+}
+
+// Subscribes here and not in tick: TickAll ticks once more after cleanup.
 static void init(BehaviorContext& ctx) {
     auto* state = BehaviorStateManager::Instance().GetOrCreate<AngerState>(ctx.goose->id, "anger");
     state->Reset();
-}
-
-static void ensureSubscriptions(Goose* goose, AngerState* state) {
-    if (state->honkSub == 0) {
-        state->honkSub = EventBus::Instance().Subscribe<GooseHonkedEvent>([goose](const GooseHonkedEvent& e) {
-            if (e.gooseId == goose->id) {
-                auto* s = BehaviorStateManager::Instance().Get<AngerState>(goose->id, "anger");
-                if (s) {
-                    s->angerLevel = std::min(kAngerMaxLevel, s->angerLevel + kAngerHonkIncrease);
-                    s->lastAngerIncrease = e.time;
-                }
-            }
-        });
-    }
-    if (state->cursorSub == 0) {
-        state->cursorSub = EventBus::Instance().Subscribe<CursorFastMoveEvent>([goose](const CursorFastMoveEvent& e) {
-            auto* s = BehaviorStateManager::Instance().Get<AngerState>(goose->id, "anger");
-            if (s) {
-                float dist = std::hypot(goose->pos.x - e.x, goose->pos.y - e.y);
-                if (dist < g_config.behaviors.anger.cursorRadius) {
-                    s->angerLevel = std::min(100.0f, s->angerLevel + 5.0f);
-                }
-            }
-        });
-    }
+    state->goosePos = ctx.goose->pos;
+    subscribe(ctx.goose->id, *state);
 }
 
 // Export anger state so goose drawing can tint body red
@@ -66,7 +65,7 @@ float Anger_GetLevel(int gooseId) {
 
 static void tick(Goose* goose, BehaviorContext& ctx, double dt, double time) {
     auto* state = BehaviorStateManager::Instance().GetOrCreate<AngerState>(goose->id, "anger");
-    ensureSubscriptions(goose, state);
+    state->goosePos = goose->pos;
 
     float distToCursor = kAngerDefaultDistToCursor;
     if (g_cursorProvider) {
@@ -198,8 +197,8 @@ static void render(Goose* goose, BehaviorContext& ctx, IRenderer* irenderer) {
 static void cleanup(BehaviorContext& ctx) {
     auto* state = BehaviorStateManager::Instance().Get<AngerState>(ctx.goose->id, "anger");
     if (state) {
-        if (state->honkSub) EventBus::Instance().Unsubscribe(state->honkSub);
-        if (state->cursorSub) EventBus::Instance().Unsubscribe(state->cursorSub);
+        state->honkSub.Reset();
+        state->cursorSub.Reset();
     }
 }
 

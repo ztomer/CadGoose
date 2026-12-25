@@ -9,16 +9,18 @@ struct AngerState : public BehaviorState {
     double lastAngerIncrease = 0;
     double lastPunchTime = 0;
     bool isPunching = false;
-    SubscriptionId honkSub = 0;
-    SubscriptionId cursorSub = 0;
+    Vector2 goosePos{0, 0}; // where the goose was at its last tick
+    EventSubscription honkSub;
+    EventSubscription cursorSub;
 
     void Reset() override {
         angerLevel = 0.0f;
         lastAngerIncrease = 0;
         lastPunchTime = 0;
         isPunching = false;
-        honkSub = 0;
-        cursorSub = 0;
+        goosePos = {0, 0};
+        honkSub.Reset();
+        cursorSub.Reset();
     }
 };
 

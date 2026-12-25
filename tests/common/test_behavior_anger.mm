@@ -355,6 +355,61 @@ TEST_F(BehaviorAngerTest, Cleanup) {
     EXPECT_EQ(state->angerLevel, 15.0f);
 }
 
+// A goose that is removed takes its listeners with it: the next goose with the
+// same number hears each event once (CG.FREEDGOOSE).
+TEST_F(BehaviorAngerTest, RemovedGooseLeavesNoListeners) {
+    auto* b = BehaviorRegistry::Instance().Get("anger");
+    ASSERT_NE(b, nullptr);
+    goose->pos = {100, 100};
+    mockCursor.set(5000, 5000);
+    b->init(ctx);
+    b->tick(goose, ctx, 0.0, 0.0);
+
+    BehaviorStateManager::Instance().RemoveForGoose(1);
+    b->init(ctx);
+    b->tick(goose, ctx, 0.0, 0.0);
+
+    EventBus::Instance().Publish(GooseHonkedEvent{1, 0, 0, 0});
+    EXPECT_EQ(Anger_GetLevel(1), 15.0f);
+
+    EventBus::Instance().Publish(CursorFastMoveEvent{0, 0, 105, 103});
+    EXPECT_EQ(Anger_GetLevel(1), 20.0f);
+}
+
+// Spawn runs init, and so does the goose's first tick.
+TEST_F(BehaviorAngerTest, SecondInitReplacesTheListeners) {
+    auto* b = BehaviorRegistry::Instance().Get("anger");
+    ASSERT_NE(b, nullptr);
+    goose->pos = {100, 100};
+    mockCursor.set(5000, 5000);
+    for (int i = 0; i < 2; ++i) {
+        b->init(ctx);
+        b->tick(goose, ctx, 0.0, 0.0);
+    }
+
+    EventBus::Instance().Publish(GooseHonkedEvent{1, 0, 0, 0});
+    EXPECT_EQ(Anger_GetLevel(1), 15.0f);
+
+    EventBus::Instance().Publish(CursorFastMoveEvent{0, 0, 105, 103});
+    EXPECT_EQ(Anger_GetLevel(1), 20.0f);
+}
+
+// TickAll ticks a behavior once more after its cleanup.
+TEST_F(BehaviorAngerTest, TickAfterCleanupDoesNotListenAgain) {
+    auto* b = BehaviorRegistry::Instance().Get("anger");
+    ASSERT_NE(b, nullptr);
+    goose->pos = {100, 100};
+    mockCursor.set(5000, 5000);
+    b->init(ctx);
+    b->tick(goose, ctx, 0.0, 0.0);
+    b->cleanup(ctx);
+    b->tick(goose, ctx, 0.0, 0.0);
+
+    EventBus::Instance().Publish(GooseHonkedEvent{1, 0, 0, 0});
+    EventBus::Instance().Publish(CursorFastMoveEvent{0, 0, 105, 103});
+    EXPECT_EQ(Anger_GetLevel(1), 0.0f);
+}
+
 TEST_F(BehaviorAngerTest, CursorNoPositionFallback) {
     auto* b = BehaviorRegistry::Instance().Get("anger");
     ASSERT_NE(b, nullptr);

@@ -11,6 +11,8 @@
 #include "config.h"
 #include "assets.h"
 #include "items.h"
+#include "event_bus.h"
+#include "goose_drawing.h"
 
 namespace {
     // Local test behaviors for enable/disable tests, isolated from real
@@ -90,6 +92,35 @@ TEST(AppActions, EnsureInitialGooseExistingGeese) {
 // ============================================================
 // AppActions_ClearGeese
 // ============================================================
+
+// The freed goose's listeners read its memory at the next honk or fast cursor
+// move (CG.FREEDGOOSE). Here and not in the anger tests' .mm file because the
+// address sanitizer, which names the read, covers only .cpp.
+static Goose* SpawnAngryGooseAfterClear() {
+    auto& registry = BehaviorRegistry::Instance();
+    g_config.behaviors.fun.anger = true;
+    registry.TickAll(AppActions_SpawnGoose("Before"), 0.0, 0.0);
+    AppActions_ClearGeese();
+    Goose* after = AppActions_SpawnGoose("After");
+    registry.TickAll(after, 0.0, 0.0);
+    return after;
+}
+
+TEST(AppActions, ClearedGooseIsNotCalledByAHonk) {
+    Goose* g = SpawnAngryGooseAfterClear();
+    const float before = Anger_GetLevel(g->id);
+    EventBus::Instance().Publish(GooseHonkedEvent{g->id, g->pos.x, g->pos.y, 0});
+    EXPECT_EQ(Anger_GetLevel(g->id), before + 15.0f);
+    AppActions_ClearGeese();
+}
+
+TEST(AppActions, ClearedGooseIsNotCalledByAFastCursor) {
+    Goose* g = SpawnAngryGooseAfterClear();
+    const float before = Anger_GetLevel(g->id);
+    EventBus::Instance().Publish(CursorFastMoveEvent{0, 0, g->pos.x, g->pos.y});
+    EXPECT_EQ(Anger_GetLevel(g->id), before + 5.0f);
+    AppActions_ClearGeese();
+}
 
 TEST(AppActions, ClearGeeseRemovesAll) {
     AppActions_SpawnGoose("G1");

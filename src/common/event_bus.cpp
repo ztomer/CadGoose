@@ -23,5 +23,4 @@ void EventBus::Clear() {
     std::unique_lock<std::shared_mutex> lock(mutex_);
     handlers_.clear();
     subscriptionMap_.clear();
-    nextId_ = 1;
 }
