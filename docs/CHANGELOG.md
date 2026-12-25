@@ -4,6 +4,8 @@
 
 - **The ball rolls at its own speed (CG.WORLDTHINGS).** Every goose moved it once more in each frame: with one goose it ran at twice its speed, with three at four times. It is moved once now, so it looks slower than before. It rolls as far, and takes the time its settings say. Switched off while no goose is there, it goes as soon as the next one comes.
 - **Every goose eats every crumb (CG.WORLDTHINGS).** A new goose, or the switch turned off and on, emptied the list of crumbs and left their pictures: they lay there until they faded and nobody could eat them. And of several geese only the first ever ate. The crumb on the screen is the crumb now; there is no list beside it.
+- **Every goose uses the portals, and what is not on the screen does not work (CG.WORLDTHINGS).** Of several geese only the first knew where a portal was. Portals switched off and on again went on sending it about, unseen; and after Clear Geese the two pictures stayed and did nothing. A new goose also switched portals back on that the 0 key had switched off.
+- **A jail goes with its cage (CG.WORLDTHINGS).** With more than ten jails the oldest held nobody but its cage stayed on the screen. A jail switched off while no goose was there stayed for good, and held the next goose when it was switched on again.
 
 ## December 25, 2026 — What does not work is gone
 

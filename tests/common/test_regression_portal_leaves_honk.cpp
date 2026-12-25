@@ -32,20 +32,6 @@ TEST(PortalCleanup, BehaviorHasCleanupFunction) {
         << "Change from BEHAVIOR_DEF_STARTER to BEHAVIOR_DEF_CUSTOM with cleanupFn.";
 }
 
-TEST(PortalCleanup, StateResetOnDisable) {
-    ResetState();
-
-    auto* state = BehaviorStateManager::Instance().GetOrCreate<PortalState>(0, "portal");
-    ASSERT_NE(state, nullptr);
-    state->portalA.active = true;
-    state->portalB.active = true;
-
-    // Toggle the config off and apply state transition
-    g_config.behaviors.control.portals = false;
-
-    EXPECT_FALSE(g_config.behaviors.control.portals);
-}
-
 TEST(PortalCleanup, DestroyAllOfTypeIsSafe) {
     ResetState();
     // Should not crash when no portal actors exist

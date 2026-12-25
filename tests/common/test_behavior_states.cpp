@@ -78,8 +78,7 @@ TEST(BehaviorStates, PortalStateCreate) {
     auto* state = mgr.GetOrCreate<PortalState>(0, "portal");
     ASSERT_NE(state, nullptr);
     state->Reset();
-    EXPECT_FALSE(state->portalA.active);
-    EXPECT_FALSE(state->portalB.active);
+    EXPECT_FALSE(state->justTeleported);
 }
 
 TEST(BehaviorStates, RainbowStateCreate) {

@@ -1,5 +1,4 @@
 #include <gtest/gtest.h>
-#include "test_seams.h"
 #include "behavior.h"
 #include "goose.h"
 #include "config.h"
@@ -28,7 +27,6 @@ protected:
         ctx.goose = goose;
         ctx.time = 0;
         ctx.world = &g_world;
-        resetPortalStatics();
         PlatformInputMock_Reset();
     }
 
@@ -46,23 +44,25 @@ protected:
     Goose* goose;
     BehaviorContext ctx{};
 
-    void resetPortalStatics() {
-        Portal_ResetForTest();
+    static const Actor* Portal(int id) { return ActorManager::Instance().findByType(ActorType::Portal, id); }
+    static void ExpectPortalAt(int id, float x, float y) {
+        const Actor* portal = Portal(id);
+        ASSERT_NE(portal, nullptr);
+        EXPECT_FLOAT_EQ(portal->position().x, x);
+        EXPECT_FLOAT_EQ(portal->position().y, y);
     }
 
 private:
     bool savedControlPortals;
 };
 
-TEST_F(BehaviorPortalTest, InitCreatesState) {
+TEST_F(BehaviorPortalTest, InitPlacesNoPortal) {
     auto* b = BehaviorRegistry::Instance().Get("portal");
     ASSERT_NE(b, nullptr);
     b->init(ctx);
 
-    auto* state = BehaviorStateManager::Instance().Get<PortalState>(1, "portal");
-    ASSERT_NE(state, nullptr);
-    EXPECT_FALSE(state->portalA.active);
-    EXPECT_FALSE(state->portalB.active);
+    EXPECT_EQ(Portal(1), nullptr);
+    EXPECT_EQ(Portal(2), nullptr);
 }
 
 TEST_F(BehaviorPortalTest, KeyOnePlacesPortalA) {
@@ -75,23 +75,7 @@ TEST_F(BehaviorPortalTest, KeyOnePlacesPortalA) {
     ctx.time = 1.0;
     b->tick(goose, ctx, 0.016, 1.0);
 
-    auto* state = BehaviorStateManager::Instance().Get<PortalState>(1, "portal");
-    ASSERT_NE(state, nullptr);
-    EXPECT_TRUE(state->portalA.active);
-    EXPECT_FLOAT_EQ(state->portalA.x, 300);
-    EXPECT_FLOAT_EQ(state->portalA.y, 400);
-
-    bool actorFound = false;
-    auto& mgr = ActorManager::Instance();
-    for (int i = 0; i < mgr.totalCount(); i++) {
-        Actor* a = mgr.getByIndex(i);
-        if (a && a->actorType() == ActorType::Portal && a->id() == 1) {
-            actorFound = true;
-            EXPECT_FLOAT_EQ(a->position().x, 300);
-            EXPECT_FLOAT_EQ(a->position().y, 400);
-        }
-    }
-    EXPECT_TRUE(actorFound);
+    ExpectPortalAt(1, 300, 400);
 }
 
 TEST_F(BehaviorPortalTest, KeyTwoPlacesPortalB) {
@@ -104,23 +88,7 @@ TEST_F(BehaviorPortalTest, KeyTwoPlacesPortalB) {
     ctx.time = 1.0;
     b->tick(goose, ctx, 0.016, 1.0);
 
-    auto* state = BehaviorStateManager::Instance().Get<PortalState>(1, "portal");
-    ASSERT_NE(state, nullptr);
-    EXPECT_TRUE(state->portalB.active);
-    EXPECT_FLOAT_EQ(state->portalB.x, 700);
-    EXPECT_FLOAT_EQ(state->portalB.y, 800);
-
-    bool actorFound = false;
-    auto& mgr = ActorManager::Instance();
-    for (int i = 0; i < mgr.totalCount(); i++) {
-        Actor* a = mgr.getByIndex(i);
-        if (a && a->actorType() == ActorType::Portal && a->id() == 2) {
-            actorFound = true;
-            EXPECT_FLOAT_EQ(a->position().x, 700);
-            EXPECT_FLOAT_EQ(a->position().y, 800);
-        }
-    }
-    EXPECT_TRUE(actorFound);
+    ExpectPortalAt(2, 700, 800);
 }
 
 TEST_F(BehaviorPortalTest, GooseInPortalATeleportsToB) {
@@ -309,10 +277,7 @@ TEST_F(BehaviorPortalTest, KeyOneWithoutMouseFallsBackToGoosePos) {
     ctx.time = 1.0;
     b->tick(goose, ctx, 0.016, 1.0);
 
-    auto* state = BehaviorStateManager::Instance().Get<PortalState>(1, "portal");
-    ASSERT_NE(state, nullptr);
-    EXPECT_FLOAT_EQ(state->portalA.x, 500);
-    EXPECT_FLOAT_EQ(state->portalA.y, 500);
+    ExpectPortalAt(1, 500, 500);
 }
 
 TEST_F(BehaviorPortalTest, KeyOneEdgeDetected) {
@@ -391,10 +356,7 @@ TEST_F(BehaviorPortalTest, ReplacesPortalAOnSecondKeyPress) {
 
     EXPECT_EQ(ActorManager::Instance().totalCount(), actorCountAfterFirst);
 
-    auto* state = BehaviorStateManager::Instance().Get<PortalState>(1, "portal");
-    ASSERT_NE(state, nullptr);
-    EXPECT_FLOAT_EQ(state->portalA.x, 200);
-    EXPECT_FLOAT_EQ(state->portalA.y, 200);
+    ExpectPortalAt(1, 200, 200);
 }
 
 TEST_F(BehaviorPortalTest, ReplacesPortalBOnSecondKeyPress) {
@@ -419,10 +381,7 @@ TEST_F(BehaviorPortalTest, ReplacesPortalBOnSecondKeyPress) {
 
     EXPECT_EQ(ActorManager::Instance().totalCount(), actorCountAfterFirst);
 
-    auto* state = BehaviorStateManager::Instance().Get<PortalState>(1, "portal");
-    ASSERT_NE(state, nullptr);
-    EXPECT_FLOAT_EQ(state->portalB.x, 500);
-    EXPECT_FLOAT_EQ(state->portalB.y, 600);
+    ExpectPortalAt(2, 500, 600);
 }
 
 TEST_F(BehaviorPortalTest, JustTeleportedResetsWhenOutsidePortal) {

@@ -103,8 +103,6 @@ void GlobalState_Restore() {
     SilenceAudio();
 
     // State that lives inside the modules (include/test_seams.h).
-    Jail_ResetForTest();
-    Portal_ResetForTest();
     Presence_ResetForTest();
     Honcker_ResetForTest();
     Toys_ResetForTest();

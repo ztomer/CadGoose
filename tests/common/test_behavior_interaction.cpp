@@ -14,7 +14,6 @@
 #include "world.h"
 #include "behaviors/states/ball_state.h"
 #include "behaviors/states/health_state.h"
-#include "behaviors/states/portal_state.h"
 
 TEST(BehaviorInteraction, HonkCooldownWithFasterTick) {
     double honkCooldown = 0.5;
@@ -141,31 +140,6 @@ TEST(BehaviorInteraction, MultipleBehaviorsEnabledSimultaneously) {
     g_config.behaviors.control.honcker = false;
     g_config.behaviors.info.nametag = false;
     g_config.behaviors.systems.health = false;
-}
-
-TEST(BehaviorInteraction, PortalPairCreationAndTeleport) {
-    PortalState state;
-
-    state.portalA = {100.0f, 100.0f, true, 1};
-    EXPECT_TRUE(state.portalA.active);
-
-    state.portalB = {500.0f, 500.0f, true, 2};
-    EXPECT_TRUE(state.portalB.active);
-
-    float x = state.portalA.x;
-    float y = state.portalA.y;
-    float radius = 40.0f;
-
-    float distA = std::hypot(x - state.portalA.x, y - state.portalA.y);
-    EXPECT_LT(distA, radius);
-
-    if (state.portalB.active && distA < radius) {
-        x = state.portalB.x + (x - state.portalA.x) * 0.1f;
-        y = state.portalB.y + (y - state.portalA.y) * 0.1f;
-    }
-
-    EXPECT_NEAR(x, 500.0f, 1.0f);
-    EXPECT_NEAR(y, 500.0f, 1.0f);
 }
 
 TEST(BehaviorInteraction, DraggableGooseResistance) {

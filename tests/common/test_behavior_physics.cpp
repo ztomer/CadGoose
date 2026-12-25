@@ -7,7 +7,6 @@
 #include "behaviors/states/ball_state.h"
 #include "behaviors/states/health_state.h"
 #include "behaviors/states/anger_state.h"
-#include "behaviors/states/portal_state.h"
 #include "behaviors/states/jail_state.h"
 #include "goose.h"
 #include "goose_math.h"
@@ -26,9 +25,6 @@ void ApplyRegen(HealthState* state, float regenPerSecond, double dt);
 void IncreaseAnger(AngerState* state, float amount, double time);
 void DecreaseAnger(AngerState* state, float amount, double dt);
 void ResetPunchCooldown(AngerState* state, double time);
-bool CheckPortalCollision(float x, float y, const PortalState::Portal& portal, float radius);
-void TeleportThroughPortal(float& x, float& y, PortalState::Portal& fromPortal,
-                           PortalState::Portal& toPortal, float radius);
 bool CheckDragResistance(float dragSpeed, float resistanceThreshold, float randomValue);
 float CalculateDragResistance(float dragSpeed, float maxSpeed);
 
@@ -301,88 +297,6 @@ TEST(AngerSystemTest, ResetPunchCooldown) {
 
 TEST(AngerSystemTest, ResetPunchCooldownNullState) {
     ResetPunchCooldown(nullptr, 50.0);
-}
-
-// ===========================
-// Portal Teleport
-// ===========================
-
-TEST(PortalTest, CollisionDetection) {
-    PortalState::Portal portal;
-    portal.active = true;
-    portal.x = 100;
-    portal.y = 100;
-
-    EXPECT_TRUE(CheckPortalCollision(105, 100, portal, 50));
-    EXPECT_FALSE(CheckPortalCollision(200, 200, portal, 50));
-}
-
-TEST(PortalTest, CollisionWithInactivePortal) {
-    PortalState::Portal portal;
-    portal.active = false;
-    portal.x = 100;
-    portal.y = 100;
-
-    EXPECT_FALSE(CheckPortalCollision(105, 100, portal, 50));
-}
-
-TEST(PortalTest, TeleportTransfersPosition) {
-    PortalState::Portal from;
-    from.active = true;
-    from.x = 100;
-    from.y = 100;
-
-    PortalState::Portal to;
-    to.active = true;
-    to.x = 500;
-    to.y = 500;
-
-    float x = 105, y = 100;
-    TeleportThroughPortal(x, y, from, to, 50);
-
-    EXPECT_NE(x, 105);
-    EXPECT_NE(y, 100);
-}
-
-TEST(PortalTest, TeleportNoOpWhenNotColliding) {
-    PortalState::Portal from;
-    from.active = true;
-    from.x = 100;
-    from.y = 100;
-
-    PortalState::Portal to;
-    to.active = true;
-    to.x = 500;
-    to.y = 500;
-
-    float x = 0, y = 0;
-    TeleportThroughPortal(x, y, from, to, 50);
-    EXPECT_FLOAT_EQ(x, 0);
-    EXPECT_FLOAT_EQ(y, 0);
-}
-
-TEST(PortalTest, TeleportNoOpWithInactiveFrom) {
-    PortalState::Portal from;
-    from.active = false;
-    PortalState::Portal to;
-    to.active = true;
-
-    float x = 105, y = 100;
-    TeleportThroughPortal(x, y, from, to, 50);
-    EXPECT_FLOAT_EQ(x, 105);
-}
-
-TEST(PortalTest, TeleportNoOpWithInactiveTo) {
-    PortalState::Portal from;
-    from.active = true;
-    from.x = 100;
-    from.y = 100;
-    PortalState::Portal to;
-    to.active = false;
-
-    float x = 105, y = 100;
-    TeleportThroughPortal(x, y, from, to, 50);
-    EXPECT_FLOAT_EQ(x, 105);
 }
 
 // ===========================

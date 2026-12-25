@@ -11,16 +11,34 @@
 #include "world.h"
 #include "hotkey.h"
 #include "hotkey_cache.h"
-#include "ring_buffer.h"
 #include "actor.h"
 #include "actor_jail.h"
 #include "platform_input.h"
 
-static bool s_oWasKeyDown = false;
-static bool s_pWasKeyDown = false;
-static RingBuffer<Vector2, kMaxJails> s_jails;
-static bool s_jailsActive = false;
-static double s_lastInputTime = 0;
+// The jail closest to this place, or none.
+static JailActor* NearestJail(Vector2 pos) {
+    JailActor* nearest = nullptr;
+    float minDist = 0;
+    auto& mgr = ActorManager::Instance();
+    for (int i = 0; i < mgr.totalCount(); ++i) {
+        Actor* a = mgr.getByIndex(i);
+        if (!a || !a->isActive() || a->actorType() != ActorType::Jail) continue;
+        const float dist = Vector2::Distance(pos, a->position().toVector2());
+        if (!nearest || dist < minDist) {
+            nearest = static_cast<JailActor*>(a);
+            minDist = dist;
+        }
+    }
+    return nearest;
+}
+
+static void PlaceJail(Vector2 pos) {
+    auto& mgr = ActorManager::Instance();
+    if (mgr.countByType(ActorType::Jail) >= (int)kMaxJails) {
+        mgr.findByType(ActorType::Jail)->setActive(false);  // the oldest
+    }
+    mgr.add(new JailActor(pos));
+}
 
 static void init(BehaviorContext& ctx) {
     auto* state = BehaviorStateManager::Instance().GetOrCreate<JailState>(ctx.goose->id, "jail");
@@ -28,25 +46,15 @@ static void init(BehaviorContext& ctx) {
 }
 
 static void tick(Goose* goose, BehaviorContext& ctx, double dt, double time) {
-    (void)dt;
+    (void)dt; (void)time;
     auto* state = BehaviorStateManager::Instance().GetOrCreate<JailState>(goose->id, "jail");
 
-    if (!g_config.behaviors.control.jail) {
+    if (!g_config.behaviors.control.jail) {  // the tick after the cleanup
         state->isJailed = false;
-        s_jailsActive = false;
-        s_jails.clear();
-        // Remove all jail actors
-        auto& mgr = ActorManager::Instance();
-        for (int i = mgr.totalCount() - 1; i >= 0; i--) {
-            Actor* a = mgr.getByIndex(i);
-            if (a && a->actorType() == ActorType::Jail) {
-                a->setActive(false);
-            }
-        }
         return;
     }
-
-    s_lastInputTime = time;
+    // One set of keys for all geese: the first of them to tick sees one pressed.
+    auto* world = BehaviorStateManager::Instance().GetOrCreateWorld<JailWorldState>("jail");
 
     Vector2 cursorPos{-1, -1};
     if (g_cursorProvider) {
@@ -57,35 +65,25 @@ static void tick(Goose* goose, BehaviorContext& ctx, double dt, double time) {
     }
 
     bool oDown = Platform_IsKeyPressed(Hotkey_KeyCode(HotkeyId::JailSet));
-    if (oDown && !s_oWasKeyDown) {
-        if (s_jailsActive) {
-            s_jails.clear();
-            s_jailsActive = false;
-            // Remove all jail actors
-            auto& mgr = ActorManager::Instance();
-            for (int i = mgr.totalCount() - 1; i >= 0; i--) {
-                Actor* a = mgr.getByIndex(i);
-                if (a && a->actorType() == ActorType::Jail) {
-                    a->setActive(false);
-                }
-            }
+    if (oDown && !world->setKeyDown) {
+        if (world->locked) {
+            world->locked = false;
+            ActorManager::Instance().destroyAllOfType(ActorType::Jail);
         }
-        s_jails.push(cursorPos);
-        // Create jail actor
-        JailActor* jail = new JailActor(cursorPos);
-        ActorManager::Instance().add(jail);
+        PlaceJail(cursorPos);
     }
-    s_oWasKeyDown = oDown;
+    world->setKeyDown = oDown;
 
+    const JailActor* nearest = NearestJail(goose->pos);
     bool pDown = Platform_IsKeyPressed(Hotkey_KeyCode(HotkeyId::JailToggle));
-    if (pDown && !s_pWasKeyDown && !s_jails.empty()) {
-        s_jailsActive = !s_jailsActive;
+    if (pDown && !world->lockKeyDown && nearest) {
+        world->locked = !world->locked;
         goose->onHonk();
     }
-    s_pWasKeyDown = pDown;
+    world->lockKeyDown = pDown;
 
     bool wasJailed = state->isJailed;
-    state->isJailed = s_jailsActive && !s_jails.empty();
+    state->isJailed = world->locked && nearest;
     ctx.isJailed = state->isJailed;
 
     if (!wasJailed && state->isJailed) {
@@ -95,18 +93,8 @@ static void tick(Goose* goose, BehaviorContext& ctx, double dt, double time) {
     }
 
     if (state->isJailed) {
-        Vector2 nearest = s_jails[0];
-        float minDist = Vector2::Distance(goose->pos, nearest);
-        for (size_t i = 1; i < s_jails.size(); ++i) {
-            float d = Vector2::Distance(goose->pos, s_jails[i]);
-            if (d < minDist) {
-                minDist = d;
-                nearest = s_jails[i];
-            }
-        }
-        
-        goose->target = nearest;
-        goose->pos = nearest;
+        goose->pos = nearest->position().toVector2();
+        goose->target = goose->pos;
         goose->vel = {0, 0};
         goose->state = GooseState::WANDER;
     }
@@ -116,34 +104,14 @@ static void render(Goose* goose, BehaviorContext& ctx, IRenderer* irenderer) {
     (void)goose; (void)ctx; (void)irenderer;
 }
 
-static void ResetState() {
-    s_oWasKeyDown = false;
-    s_pWasKeyDown = false;
-    s_jails.clear();
-    s_jailsActive = false;
-    s_lastInputTime = 0;
-}
-
-#ifdef CG_TEST_SEAMS
-void Jail_ResetForTest() { ResetState(); }
-#endif
-
 static void cleanup(BehaviorContext&) {
-    ResetState();
-    // Remove all jail actors
-    auto& mgr = ActorManager::Instance();
-    for (int i = mgr.totalCount() - 1; i >= 0; i--) {
-        Actor* a = mgr.getByIndex(i);
-        if (a && a->actorType() == ActorType::Jail) {
-            a->setActive(false);
-        }
-    }
+    ActorManager::Instance().destroyAllOfType(ActorType::Jail);
 }
 
-static Behavior g_jailBehavior = BEHAVIOR_DEF_CUSTOM(
+static Behavior g_jailBehavior = BEHAVIOR_DEF_WORLD(
     "jail", "Jail", "Press O to set jail position, P to trap goose. Based on GooseJail by WackyModer",
     g_config.behaviors.control.jail, init, tick, render,
-    cleanup, true, false
+    cleanup, true
 );
 
 REGISTER_BEHAVIOR(g_jailBehavior);

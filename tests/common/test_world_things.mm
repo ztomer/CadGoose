@@ -209,3 +209,147 @@ TEST_F(WorldCrumbsTest, AnExpiredCrumbIsNotEaten) {
     EXPECT_FALSE(ActorManager::Instance().getGeese()[0]->isChewing);
     EXPECT_EQ(Count(ActorType::Breadcrumb), 0);
 }
+
+// ---- Portals ----
+
+class WorldPortalTest : public WorldThingsTest {
+protected:
+    static constexpr Vector2 kA{500, 300};
+    static constexpr Vector2 kB{1400, 700};
+
+    void SetUp() override {
+        WorldThingsTest::SetUp();
+        g_config.behaviors.control.portals = true;
+        AddGoose({200, 950});
+        AddGoose({1000, 950});
+        Frame();
+    }
+    void PlaceBoth() {
+        PlatformInputMock_SetMousePosition(kA.x, kA.y);
+        Press(Key(g_config.portal.hotkey1));
+        PlatformInputMock_SetMousePosition(kB.x, kB.y);
+        Press(Key(g_config.portal.hotkey2));
+    }
+    // Where a goose is one frame after it stood in this place.
+    Vector2 After(int index, Vector2 pos) {
+        Goose* goose = ActorManager::Instance().getGeese()[index];
+        goose->pos = pos;
+        goose->target = pos;
+        Frame();
+        return goose->pos;
+    }
+    void ExpectWalksThrough(int index) {
+        EXPECT_LT(Vector2::Distance(After(index, kA), kB), 1.0f);
+        After(index, {1000, 950});  // out of the portals again
+    }
+    void ExpectStays(int index) {
+        EXPECT_LT(Vector2::Distance(After(index, kA), kA), 30.0f);
+        After(index, {1000, 950});
+    }
+};
+
+TEST_F(WorldPortalTest, EveryGooseUsesThePortals) {
+    PlaceBoth();
+    ASSERT_EQ(Count(ActorType::Portal), 2);
+    ExpectWalksThrough(0);
+    ExpectWalksThrough(1);
+}
+
+TEST_F(WorldPortalTest, ALonePortalSendsNobody) {
+    PlatformInputMock_SetMousePosition(kA.x, kA.y);
+    Press(Key(g_config.portal.hotkey1));
+    ASSERT_EQ(Count(ActorType::Portal), 1);
+    ExpectStays(0);
+    ExpectStays(1);
+}
+
+TEST_F(WorldPortalTest, WhatIsNotOnTheScreenDoesNotWork) {
+    PlaceBoth();
+    g_config.behaviors.control.portals = false;
+    Frame();
+    EXPECT_EQ(Count(ActorType::Portal), 0);
+    ExpectStays(0);
+
+    g_config.behaviors.control.portals = true;
+    Frame();
+    EXPECT_EQ(Count(ActorType::Portal), 0);
+    ExpectStays(0);
+    ExpectStays(1);
+
+    PlaceBoth();
+    ExpectWalksThrough(0);
+    ExpectWalksThrough(1);
+}
+
+TEST_F(WorldPortalTest, WhatIsOnTheScreenWorksForTheGeeseAfterAClear) {
+    PlaceBoth();
+    AppActions_ClearGeese();
+    AddGoose({200, 950});
+    Frame();
+    ASSERT_EQ(Count(ActorType::Portal), 2);
+    ExpectWalksThrough(0);
+}
+
+TEST_F(WorldPortalTest, ANewGooseDoesNotSwitchThePortalsOnAgain) {
+    PlaceBoth();
+    Press(Key(g_config.portal.hotkey0));
+    ExpectStays(0);
+    AddGoose({200, 950});
+    Frame();
+    ExpectStays(0);
+    ExpectStays(2);
+    Press(Key(g_config.portal.hotkey0));
+    ExpectWalksThrough(2);
+}
+
+// ---- Jail ----
+
+class WorldJailTest : public WorldThingsTest {
+protected:
+    void SetUp() override {
+        WorldThingsTest::SetUp();
+        g_config.behaviors.control.jail = true;
+        AddGoose({200, 950});
+        AddGoose({1000, 950});
+        Frame();
+    }
+    void JailAt(Vector2 pos) {
+        cursor.cursor.position = pos;
+        Press(Key(g_config.behaviors.jail.hotkeyO));
+    }
+    void Lock() { Press(Key(g_config.behaviors.jail.hotkeyP)); }
+};
+
+TEST_F(WorldJailTest, OneGooseGoesAndTheOtherStaysJailed) {
+    JailAt({700, 400});
+    Lock();
+    const std::vector<Goose*> geese = ActorManager::Instance().getGeese();
+    ASSERT_EQ(geese.size(), 2u);
+    for (Goose* goose : geese) EXPECT_LT(Vector2::Distance(goose->pos, {700, 400}), 1.0f);
+
+    ActorManager::Instance().remove(geese[0]);
+    delete geese[0];
+    geese[1]->pos = {1000, 950};
+    Frame();
+    EXPECT_LT(Vector2::Distance(geese[1]->pos, {700, 400}), 1.0f);
+}
+
+TEST_F(WorldJailTest, SwitchedOffWithNoGooseTheJailIsGoneWithTheNext) {
+    JailAt({700, 400});
+    Lock();
+    AppActions_ClearGeese();
+    g_config.behaviors.control.jail = false;
+    AddGoose({200, 950});
+    Frame();
+    EXPECT_EQ(Count(ActorType::Jail), 0);
+
+    g_config.behaviors.control.jail = true;
+    Frame();
+    EXPECT_GT(Vector2::Distance(ActorManager::Instance().getGeese()[0]->pos, {700, 400}), 100.0f);
+}
+
+// The oldest jail goes when there are too many: its cage too.
+TEST_F(WorldJailTest, NoCageStaysThatHoldsNobody) {
+    for (size_t i = 0; i <= kMaxJails; ++i) JailAt({100.0f + 150.0f * i, 400});
+    EXPECT_EQ(Count(ActorType::Jail), (int)kMaxJails);
+}

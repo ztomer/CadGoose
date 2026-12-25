@@ -287,34 +287,3 @@ TEST(AITextMemePrompt, TemperatureRange) {
     EXPECT_GE(temp, 0.0f);
     EXPECT_LE(temp, 2.0f);
 }
-
-// ===========================
-// Portal Persistence Tests
-// ===========================
-TEST(PortalPersistence, PortalsNotClearedOnGooseInit) {
-    ResetBehaviorState();
-
-    auto* state1 = BehaviorStateManager::Instance().GetOrCreate<PortalState>(0, "portal");
-    state1->Reset();
-    state1->portalA.x = 100.0f;
-    state1->portalA.y = 200.0f;
-    state1->portalA.active = true;
-    state1->portalB.x = 700.0f;
-    state1->portalB.y = 500.0f;
-    state1->portalB.active = true;
-
-    float savedAx = state1->portalA.x;
-    float savedAy = state1->portalA.y;
-    float savedBx = state1->portalB.x;
-    float savedBy = state1->portalB.y;
-    bool savedAActive = state1->portalA.active;
-    bool savedBActive = state1->portalB.active;
-
-    BehaviorStateManager::Instance().RemoveForGoose(0);
-
-    auto* state2 = BehaviorStateManager::Instance().GetOrCreate<PortalState>(1, "portal");
-    state2->Reset();
-
-    EXPECT_FALSE(state2->portalA.active);
-    EXPECT_FALSE(state2->portalB.active);
-}

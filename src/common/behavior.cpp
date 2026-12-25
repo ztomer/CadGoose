@@ -8,7 +8,6 @@
 #include "behaviors/states/ball_state.h"
 #include "behaviors/states/health_state.h"
 #include "behaviors/states/anger_state.h"
-#include "behaviors/states/portal_state.h"
 #include "world.h"
 #include "config.h"
 #include "goose_math.h"
@@ -329,24 +328,6 @@ void ResetPunchCooldown(AngerState* state, double time) {
     if (!state) return;
     state->isPunching = false;
     state->lastPunchTime = time;
-}
-
-// ===========================
-// Portal Teleport Logic
-// ===========================
-bool CheckPortalCollision(float x, float y, const PortalState::Portal& portal, float radius) {
-    if (!portal.active) return false;
-    float dist = std::hypot(x - portal.x, y - portal.y);
-    return dist < radius;
-}
-
-void TeleportThroughPortal(float& x, float& y, PortalState::Portal& fromPortal,
-                           PortalState::Portal& toPortal, float radius) {
-    if (!fromPortal.active || !toPortal.active) return;
-    if (CheckPortalCollision(x, y, fromPortal, radius)) {
-        x = toPortal.x + (x - fromPortal.x) * 0.1f;
-        y = toPortal.y + (y - fromPortal.y) * 0.1f;
-    }
 }
 
 // ===========================

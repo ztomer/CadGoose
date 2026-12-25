@@ -15,7 +15,6 @@
 #include "behaviors/states/ball_state.h"
 #include "behaviors/states/health_state.h"
 #include "behaviors/states/anger_state.h"
-#include "behaviors/states/portal_state.h"
 
 #define TEST_DT_SCALED_ROTATION(current, degPerSec, dt) (current + (degPerSec) * (dt))
 
@@ -284,49 +283,6 @@ TEST(AngerSystem, DecreaseAnger) {
 
     state.angerLevel = ::Clamp(state.angerLevel - 10.0f * 5.0f, 0.0f, 100.0f);
     EXPECT_FLOAT_EQ(state.angerLevel, 0.0f);
-}
-
-TEST(Portal, CollisionDetection) {
-    PortalState::Portal portal;
-    portal.x = 100.0f;
-    portal.y = 100.0f;
-    portal.active = true;
-    portal.portalId = 1;
-
-    auto CheckColl = [](float x, float y, const PortalState::Portal& p, float r) {
-        if (!p.active) return false;
-        float dx = x - p.x, dy = y - p.y;
-        return std::sqrt(dx*dx + dy*dy) < r;
-    };
-
-    EXPECT_TRUE(CheckColl(100.0f, 100.0f, portal, 50.0f));
-    EXPECT_TRUE(CheckColl(130.0f, 100.0f, portal, 50.0f));
-    EXPECT_FALSE(CheckColl(200.0f, 100.0f, portal, 50.0f));
-
-    portal.active = false;
-    EXPECT_FALSE(CheckColl(100.0f, 100.0f, portal, 50.0f));
-}
-
-TEST(Portal, Teleport) {
-    PortalState::Portal portalA{100.0f, 100.0f, true, 1};
-    PortalState::Portal portalB{500.0f, 500.0f, true, 2};
-
-    float x = 100.0f, y = 100.0f;
-    float radius = 50.0f;
-
-    auto CheckColl = [](float x, float y, const PortalState::Portal& p, float r) {
-        if (!p.active) return false;
-        float dx = x - p.x, dy = y - p.y;
-        return std::hypot(dx, dy) < r;
-    };
-
-    if (CheckColl(x, y, portalA, radius)) {
-        x = portalB.x + (x - portalA.x) * 0.1f;
-        y = portalB.y + (y - portalA.y) * 0.1f;
-    }
-
-    EXPECT_NEAR(x, 500.0f, 10.0f);
-    EXPECT_NEAR(y, 500.0f, 10.0f);
 }
 
 TEST(DragResistance, CalculateResistance) {

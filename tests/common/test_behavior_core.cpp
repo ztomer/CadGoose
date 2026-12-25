@@ -7,7 +7,6 @@
 #include "behaviors/states/ball_state.h"
 #include "behaviors/states/health_state.h"
 #include "behaviors/states/anger_state.h"
-#include "behaviors/states/portal_state.h"
 #include "behaviors/states/jail_state.h"
 #include "goose.h"
 #include "goose_math.h"
@@ -26,9 +25,6 @@ void ApplyRegen(HealthState* state, float regenPerSecond, double dt);
 void IncreaseAnger(AngerState* state, float amount, double time);
 void DecreaseAnger(AngerState* state, float amount, double dt);
 void ResetPunchCooldown(AngerState* state, double time);
-bool CheckPortalCollision(float x, float y, const PortalState::Portal& portal, float radius);
-void TeleportThroughPortal(float& x, float& y, PortalState::Portal& fromPortal,
-                           PortalState::Portal& toPortal, float radius);
 bool CheckDragResistance(float dragSpeed, float resistanceThreshold, float randomValue);
 float CalculateDragResistance(float dragSpeed, float maxSpeed);
 

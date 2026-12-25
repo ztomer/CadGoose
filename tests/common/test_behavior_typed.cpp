@@ -12,70 +12,9 @@
 #include "goose.h"
 #include "config.h"
 #include "world.h"
-#include "behaviors/states/portal_state.h"
 #include "behaviors/states/anger_state.h"
 #include "behaviors/states/ball_state.h"
 #include "behaviors/states/pomodoro_state.h"
-
-TEST(PortalState, DefaultValues) {
-    PortalState state;
-    EXPECT_FALSE(state.portalA.active);
-    EXPECT_FALSE(state.portalB.active);
-}
-
-TEST(PortalState, Reset) {
-    PortalState state;
-    state.portalA = {100.0f, 200.0f, true, 1};
-    state.portalB = {500.0f, 600.0f, true, 2};
-
-    state.Reset();
-
-    EXPECT_FALSE(state.portalA.active);
-    EXPECT_FALSE(state.portalB.active);
-}
-
-TEST(PortalState, TeleportCollision) {
-    PortalState::Portal portalA{100.0f, 100.0f, true, 1};
-    PortalState::Portal portalB{500.0f, 500.0f, true, 2};
-
-    float x = 100.0f, y = 100.0f;
-    float radius = 20.0f;
-
-    float distA = std::hypot(x - portalA.x, y - portalA.y);
-    EXPECT_LT(distA, radius);
-    EXPECT_TRUE(portalA.active);
-    EXPECT_TRUE(portalB.active);
-}
-
-TEST(PortalState, PortalRadius) {
-    constexpr float PORTAL_RADIUS = 30.0f;
-    constexpr float PORTAL_TELEPORT_DIST = 20.0f;
-
-    PortalState state;
-    state.portalA = {100.0f, 100.0f, true, 1};
-    state.portalB = {500.0f, 500.0f, true, 2};
-
-    float x = 75.0f, y = 100.0f;
-    float dist = std::hypot(x - state.portalA.x, y - state.portalA.y);
-
-    EXPECT_GE(dist, PORTAL_TELEPORT_DIST);
-    EXPECT_LT(dist, PORTAL_RADIUS);
-
-    x = 100.0f, y = 100.0f;
-    dist = std::hypot(x - state.portalA.x, y - state.portalA.y);
-    EXPECT_LT(dist, PORTAL_TELEPORT_DIST);
-}
-
-TEST(PortalState, DeactivateAfterTeleport) {
-    PortalState state;
-    state.portalA = {100.0f, 100.0f, true, 1};
-    state.portalB = {500.0f, 500.0f, true, 2};
-
-    state.portalA.active = false;
-
-    EXPECT_FALSE(state.portalA.active);
-    EXPECT_TRUE(state.portalB.active);
-}
 
 TEST(AngerState, DefaultValues) {
     AngerState state;

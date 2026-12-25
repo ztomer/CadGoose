@@ -1,5 +1,4 @@
 #include <gtest/gtest.h>
-#include "test_seams.h"
 #include "behavior.h"
 #include "goose.h"
 #include "config.h"
@@ -40,7 +39,6 @@ protected:
         ctx.goose = goose;
         ctx.time = 0;
         ctx.world = &g_world;
-        resetJailStatics();
         PlatformInputMock_Reset();
         PlatformInputMock_SetMousePosition(300, 400);
     }
@@ -60,10 +58,6 @@ protected:
     BehaviorContext ctx{};
     JailMockCursorProvider mockCursor;
     ICursorProvider* savedProvider = nullptr;
-
-    void resetJailStatics() {
-        Jail_ResetForTest();
-    }
 
 private:
     bool savedControlJail;
@@ -284,8 +278,7 @@ TEST_F(BehaviorJailTest, DisabledClearsJailActors) {
     EXPECT_GT(ActorManager::Instance().countByType(ActorType::Jail), 0);
 
     g_config.behaviors.control.jail = false;
-    ctx.time = 3.0;
-    b->tick(goose, ctx, 0.016, 3.0);
+    b->cleanup(ctx);
 
     EXPECT_EQ(ActorManager::Instance().countByType(ActorType::Jail), 0);
 }
