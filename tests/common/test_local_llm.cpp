@@ -89,11 +89,6 @@ TEST_F(LocalLLMTest, StateIsUnavailableInitially) {
     EXPECT_EQ(LocalLLM_GetState(), LocalLLMState::Unavailable);
 }
 
-TEST_F(LocalLLMTest, QueueEmptyInitially) {
-    EXPECT_EQ(LocalLLM_QueueSize(), 0);
-    EXPECT_TRUE(LocalLLM_Dequeue().empty());
-}
-
 // No system LLM and no model on disk: the load resolves to Unavailable and
 // Generate answers "" at once, never waiting out its 30 s load deadline.
 TEST_F(LocalLLMTest, GenerateWithoutModelReturnsEmpty) {
@@ -153,12 +148,6 @@ TEST_F(LocalLLMTest, ShutdownResetsState) {
     EXPECT_EQ(exec_->Size(), 0u) << "the system LLM needs no background load";
     LocalLLM_Shutdown();
     EXPECT_EQ(LocalLLM_GetState(), LocalLLMState::Unavailable);
-}
-
-TEST_F(LocalLLMTest, ShutdownClearsQueue) {
-    LocalLLM_Shutdown();
-    EXPECT_EQ(LocalLLM_QueueSize(), 0);
-    EXPECT_TRUE(LocalLLM_Dequeue().empty());
 }
 
 // The FoundationModels path hands the prompt and the temperature through

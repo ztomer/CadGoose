@@ -8,7 +8,6 @@
 #import <CoreML/CoreML.h>
 #import <Foundation/Foundation.h>
 
-#include <queue>
 #include <mutex>
 #include <cstdio>
 #include <random>
@@ -24,8 +23,6 @@ static constexpr float kLogitFloor = -1e30f;
 // Longest a Generate call waits for a Loading model to resolve.
 static constexpr std::chrono::milliseconds kLLMLoadDeadline{30000};
 
-static std::queue<std::string> s_resultQueue;
-static std::mutex s_queueMutex;
 static bool s_generating = false;
 static std::mutex s_genMutex;
 
@@ -34,19 +31,6 @@ extern std::vector<int> LocalLLM_EncodeText(const std::string& text);
 extern std::string LocalLLM_DecodeTokens(const std::vector<int>& tokens);
 extern bool LocalLLM_IsTokenizerReady();
 extern int LocalLLM_GetTokenId(const std::string& token);
-
-int LocalLLM_QueueSize() {
-    std::lock_guard<std::mutex> lock(s_queueMutex);
-    return (int)s_resultQueue.size();
-}
-
-std::string LocalLLM_Dequeue() {
-    std::lock_guard<std::mutex> lock(s_queueMutex);
-    if (s_resultQueue.empty()) return "";
-    std::string r = s_resultQueue.front();
-    s_resultQueue.pop();
-    return r;
-}
 
 static int SampleLogits(id<MLFeatureProvider> output, float temperature) {
     MLModel* model = LocalLLM_GetModel();
@@ -263,10 +247,6 @@ void LocalLLM_Generate(const std::string& prompt, float temperature,
             trim(result);
 
             double elapsed = [[NSDate date] timeIntervalSinceDate:start];
-            if (!result.empty()) {
-                std::lock_guard<std::mutex> lock(s_queueMutex);
-                s_resultQueue.push(result);
-            }
             CG_DEBUG("LOCAL_LLM", "Generated %zu tok (%.1fs): %s",
                    generated.size(), elapsed, result.c_str());
 
