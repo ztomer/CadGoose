@@ -20,8 +20,6 @@ void RegisterBehaviors(std::vector<ConfigOption>& r) {
         &g_config.behaviors.fun.autumnLeaves, OnConfigChange));
     r.push_back(CONFIG_BOOL("Behavior", "avoidance_enabled", "Cursor Avoidance Enabled",
         &g_config.behaviors.fun.avoidance, OnConfigChange));
-    r.push_back(CONFIG_BOOL("Behavior", "boredom_enabled", "Boredom Sigh Enabled",
-        &g_config.behaviors.fun.boredom, OnConfigChange));
     r.push_back(CONFIG_BOOL("Behavior", "peeking_enabled", "Window Peeking Enabled",
         &g_config.behaviors.fun.peeking, OnConfigChange));
     r.push_back(CONFIG_BOOL("Behavior", "interactive_drops_enabled", "Interactive Drops Enabled",

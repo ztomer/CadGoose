@@ -249,7 +249,6 @@ void s_setBoolValue(const std::string& key, bool value) {
     [self addRow:@"Anger" key:@"anger_enabled" desc:@"Geese get angry and punch" to:self.behaviorItems];
     [self addRow:@"Autumn Leaves" key:@"autumn_leaves_enabled" desc:@"Leaf piles accumulate on screen" to:self.behaviorItems];
     [self addRow:@"Avoidance" key:@"avoidance_enabled" desc:@"Dodges fast-moving cursor" to:self.behaviorItems];
-    [self addRow:@"Boredom Sigh" key:@"boredom_enabled" desc:@"Sighs after 10+ min idle" to:self.behaviorItems];
     [self addRow:@"Window Peeking" key:@"peeking_enabled" desc:@"Peeks at screen edges" to:self.behaviorItems];
     [self addRow:@"Interactive Drops" key:@"interactive_drops_enabled" desc:@"Drops puddles or flowers" to:self.behaviorItems];
     [self addRow:@"Toys" key:@"toys_enabled" desc:@"Scatter interactive toys" to:self.behaviorItems];

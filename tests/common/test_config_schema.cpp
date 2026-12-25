@@ -12,6 +12,8 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <utility>
+#include <vector>
 #include "config.h"
 #include "toml.hpp"
 
@@ -112,4 +114,44 @@ TEST_F(ConfigSchemaTest, MigrationOfCurrentVersionIsIdentity) {
                                "\n[General]\naudio_enabled = false\n");
     auto migrated = Config_MigrateSchema(tbl);
     EXPECT_FALSE(toml::find<bool>(migrated, "General", "audio_enabled"));
+}
+
+// Settings this version no longer has. A file an older version wrote still
+// names them (CG.BOREDOMSTARTS).
+struct RetiredKey { const char* section; const char* key; };
+static const RetiredKey kRetiredKeys[] = {
+    {"Behavior", "boredom_enabled"},
+};
+
+TEST_F(ConfigSchemaTest, RetiredKeysLoadQuietlyAndLoseNothing) {
+    // Every switch of the file is the opposite of the default, so a value the
+    // load loses reads as the default again.
+    std::vector<std::pair<const ConfigOption*, bool>> saved;
+    toml::table root;
+    for (const auto& opt : g_configRegistry) {
+        if (opt.type != CFG_BOOL) continue;
+        const bool value = *static_cast<bool*>(opt.ptr);
+        saved.emplace_back(&opt, value);
+        root[opt.section][opt.key] = !value;
+    }
+    ASSERT_GT(saved.size(), 20u);
+    for (const auto& retired : kRetiredKeys) root[retired.section][retired.key] = true;
+    root["meta"]["schema_version"] = kConfigSchemaVersion;
+    WriteConfig(toml::format(toml::value(root)));
+
+    testing::internal::CaptureStdout();
+    testing::internal::CaptureStderr();
+    Config_LoadAll();
+    EXPECT_EQ(testing::internal::GetCapturedStdout(), "");
+    EXPECT_EQ(testing::internal::GetCapturedStderr(), "");
+    for (const auto& [opt, value] : saved) {
+        EXPECT_EQ(*static_cast<bool*>(opt->ptr), !value) << opt->section << "." << opt->key;
+    }
+
+    Config_SaveAll();
+    for (const auto& retired : kRetiredKeys) {
+        EXPECT_EQ(Config_FindOptionByKey(retired.key), nullptr) << retired.key;
+        EXPECT_EQ(ReadConfig().find(retired.key), std::string::npos) << retired.key;
+    }
+    for (const auto& [opt, value] : saved) *static_cast<bool*>(opt->ptr) = value;
 }

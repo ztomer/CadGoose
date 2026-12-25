@@ -156,7 +156,6 @@ if(APPLE)
         src/common/behaviors/behavior_portal.cpp
         src/common/behaviors/behavior_interactive_drops.cpp
         src/common/behaviors/behavior_toys.cpp
-        src/common/behaviors/behavior_boredom.cpp
         src/common/behaviors/behavior_nametag.cpp
         src/common/behaviors/behavior_presence.cpp
         src/common/behaviors/behavior_peeking.cpp
@@ -198,7 +197,6 @@ if(APPLE)
         tests/common/test_behavior_health.mm
         tests/common/test_behavior_rainbow.mm
         tests/common/test_behavior_acid.mm
-        tests/common/test_behavior_boredom.mm
         tests/common/test_behavior_nametag.mm
         tests/common/test_behavior_peeking.mm
         tests/common/test_behavior_anger.mm

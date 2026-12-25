@@ -62,7 +62,7 @@ int main() {
     static const char* kDisable[] = {
         "ball", "breadcrumbs", "anger", "health", "jail", "portal",
         "pomodoro", "presence", "rainbow", "toys", "interactive_drops",
-        "hats", "boredom", "peeking", "acid", "nametag", "honcker",
+        "hats", "peeking", "acid", "nametag", "honcker",
         nullptr
     };
     for (int i = 0; kDisable[i]; ++i)

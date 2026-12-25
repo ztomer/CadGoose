@@ -1,5 +1,9 @@
 # Changelog
 
+## December 25, 2026 — What does not work is gone
+
+- **Boredom Sigh is gone (CG.BOREDOMSTARTS).** The switch promised a goose that sighs and lies down after ten idle minutes. A goose on its feet is never idle for that long: it only ever happened to one asleep in its bed, and since the sleeping goose starts nothing, never. The switch, the `boredom_enabled` setting, its row for MCP and the status "Lying Down" went with it. A settings file that still names it loads as before and loses no other value.
+
 ## December 25, 2026 — The goose's status, boredom, ball and portals
 
 - **The status names what holds the goose (CG.GOOSEFAULTS1223).** It said "Wandering" for a goose that slept in its bed, sat in jail, lay down or ate. `Goose_ActivityName` (`src/common/goose_activity.cpp`) answers for the menu bar and the Linux labels, the most specific first; five copies of the state's words are gone.

@@ -1,6 +1,6 @@
 // ===========================
 // test_behaviors_fun.cpp
-// Tests for fun behaviors: toys, boredom, peeking, interactive_drops
+// Tests for fun behaviors: toys, peeking, interactive_drops
 // ===========================
 #include "behaviors/states/all.h"
 #include "gtest/gtest.h"
@@ -13,7 +13,6 @@
 #include "goose.h"
 #include "world.h"
 #include "behaviors/states/toys_state.h"
-#include "behaviors/states/boredom_state.h"
 #include "behaviors/states/peeking_state.h"
 #include "behaviors/states/interactive_drops_state.h"
 
@@ -109,87 +108,6 @@ TEST(ToysBehavior, ConfigPointer) {
     g_config.behaviors.fun.toysEnabled = false;
     EXPECT_EQ(g_config.behaviors.fun.toysEnabled, false);
     g_config.behaviors.fun.toysEnabled = true;
-}
-
-// ===========================
-// Boredom Behavior Tests
-// ===========================
-TEST(BoredomBehavior, StateCreation) {
-    ResetBehaviorState();
-    auto& mgr = BehaviorStateManager::Instance();
-    auto* state = mgr.GetOrCreate<BoredomState>(0, "boredom");
-    ASSERT_NE(state, nullptr);
-    state->Reset();
-    EXPECT_FALSE(state->isLyingDown);
-    EXPECT_FALSE(state->isSighing);
-    EXPECT_EQ(state->idleStartTime, 0);
-    EXPECT_EQ(state->sighStartTime, 0);
-    EXPECT_EQ(state->lieDownStartTime, 0);
-}
-
-TEST(BoredomBehavior, IdleDetection) {
-    double time = 0.0;
-    double idleStartTime = 0.0;
-
-    idleStartTime = time;
-    time = 601.0;
-    EXPECT_GT(time - idleStartTime, 600.0);
-}
-
-TEST(BoredomBehavior, SighToLieDown) {
-    double time = 0.0;
-    double sighStartTime = 0.0;
-    bool isLyingDown = false;
-
-    sighStartTime = time;
-    time = 3.0;
-    EXPECT_GT(time - sighStartTime, 2.0);
-    isLyingDown = true;
-    EXPECT_TRUE(isLyingDown);
-}
-
-TEST(BoredomBehavior, LieDownDuration) {
-    double time = 0.0;
-    double lieDownStartTime = 0.0;
-    bool isLyingDown = true;
-
-    lieDownStartTime = time;
-    time = 9.0;
-    EXPECT_GT(time - lieDownStartTime, 8.0);
-    isLyingDown = false;
-    EXPECT_FALSE(isLyingDown);
-}
-
-TEST(BoredomBehavior, MovementResetsBoredom) {
-    float currentSpeed = 5.0f;
-    bool isSighing = true;
-    bool isLyingDown = true;
-    double idleStartTime = 100.0;
-
-    if (currentSpeed >= 10.0f) {
-        isSighing = false;
-        isLyingDown = false;
-        idleStartTime = 0;
-    }
-    EXPECT_TRUE(isSighing);
-    EXPECT_TRUE(isLyingDown);
-
-    currentSpeed = 15.0f;
-    if (currentSpeed >= 10.0f) {
-        isSighing = false;
-        isLyingDown = false;
-        idleStartTime = 0;
-    }
-    EXPECT_FALSE(isSighing);
-    EXPECT_FALSE(isLyingDown);
-    EXPECT_EQ(idleStartTime, 0);
-}
-
-TEST(BoredomBehavior, ConfigPointer) {
-    EXPECT_EQ(g_config.behaviors.fun.boredom, false);
-    g_config.behaviors.fun.boredom = true;
-    EXPECT_EQ(g_config.behaviors.fun.boredom, true);
-    g_config.behaviors.fun.boredom = false;
 }
 
 // ===========================

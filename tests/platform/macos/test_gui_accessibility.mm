@@ -111,7 +111,7 @@ TEST_F(AccessibilityGUITest, TabSwitchingWorks) {
 TEST_F(AccessibilityGUITest, AllBehaviorTogglesExist) {
     ASSERT_NE(s_prefsWindow, nullptr);
     NSArray* toggles = CollectToggles(s_prefsWindow);
-    EXPECT_EQ(toggles.count, 11) << "Expected 11 toggle switches in Behaviors tab";
+    EXPECT_EQ(toggles.count, 10) << "Expected 10 toggle switches in Behaviors tab";
 }
 
 TEST_F(AccessibilityGUITest, ToggleBallAndVerifyStateChange) {
@@ -171,7 +171,7 @@ TEST_F(AccessibilityGUITest, AllTogglesRespondToPress) {
         pressed++;
     }
 
-    EXPECT_EQ(pressed, 11) << "Should have pressed all 11 behavior toggles";
+    EXPECT_EQ(pressed, 10) << "Should have pressed all 10 behavior toggles";
 }
 
 // =========================================================

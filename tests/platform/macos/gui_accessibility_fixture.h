@@ -188,7 +188,7 @@ inline bool OpenPreferencesViaMenu(AXUIElementRef appElem) {
 inline NSArray* BehaviorDisplayNames() {
     return @[
         @"Ball", @"Hats", @"Rainbow", @"Acid", @"Anger", @"Autumn Leaves",
-        @"Avoidance", @"Boredom Sigh", @"Window Peeking", @"Interactive Drops", @"Toys"
+        @"Avoidance", @"Window Peeking", @"Interactive Drops", @"Toys"
     ];
 }
 

@@ -69,7 +69,7 @@ client asking for something the server does not know yet gets the latest.
 
 ---
 
-## Config Keys (25 toggles)
+## Config Keys (22 toggles)
 
 Use with `get_config`/`set_config`:
 
@@ -83,7 +83,6 @@ Use with `get_config`/`set_config`:
 | `anger_enabled` | false | Angry goose mode |
 | `autumn_leaves_enabled` | true | Piles of leaves accumulate |
 | `avoidance_enabled` | true | Goose dodges fast cursor |
-| `boredom_enabled` | false | Sighs after 10+ min idle |
 | `peeking_enabled` | true | Peeks from screen edges |
 | `interactive_drops_enabled` | false | Puddles and flowers |
 | `toys_enabled` | false | Scatter interactive toys |

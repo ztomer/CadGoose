@@ -18,7 +18,6 @@ static const std::vector<std::pair<const char*, bool*>> kGUIVisibleToggleKeys = 
     {"anger_enabled",                  &g_config.behaviors.fun.anger},
     {"autumn_leaves_enabled",          &g_config.behaviors.fun.autumnLeaves},
     {"avoidance_enabled",              &g_config.behaviors.fun.avoidance},
-    {"boredom_enabled",                &g_config.behaviors.fun.boredom},
     {"peeking_enabled",                &g_config.behaviors.fun.peeking},
     {"interactive_drops_enabled",      &g_config.behaviors.fun.interactiveDrops},
     {"toys_enabled",                   &g_config.behaviors.fun.toysEnabled},
@@ -41,7 +40,6 @@ static const std::vector<std::pair<const char*, bool*>> kAllToggleKeys = {
     {"anger_enabled",                  &g_config.behaviors.fun.anger},
     {"autumn_leaves_enabled",          &g_config.behaviors.fun.autumnLeaves},
     {"avoidance_enabled",              &g_config.behaviors.fun.avoidance},
-    {"boredom_enabled",                &g_config.behaviors.fun.boredom},
     {"peeking_enabled",                &g_config.behaviors.fun.peeking},
     {"interactive_drops_enabled",      &g_config.behaviors.fun.interactiveDrops},
     {"toys_enabled",                   &g_config.behaviors.fun.toysEnabled},
@@ -132,10 +130,10 @@ TEST(GUIConfigTest, AllGUIVisibleKeysAreUnique) {
 }
 
 TEST(GUIConfigTest, ToggleCount) {
-    EXPECT_EQ(kGUIVisibleToggleKeys.size(), 19)
-        << "Should be exactly 19 GUI-visible toggle keys";
-    EXPECT_EQ(kAllToggleKeys.size(), 23)
-        << "Should be exactly 23 total toggle keys (19 visible + 4 hidden: presence, configGUI, visible, ai)";
+    EXPECT_EQ(kGUIVisibleToggleKeys.size(), 18)
+        << "Should be exactly 18 GUI-visible toggle keys";
+    EXPECT_EQ(kAllToggleKeys.size(), 22)
+        << "Should be exactly 22 total toggle keys (18 visible + 4 hidden: presence, configGUI, visible, ai)";
 }
 
 TEST(GUIConfigTest, ReadWriteRoundTrip) {
@@ -162,7 +160,6 @@ TEST(GUIConfigTest, DefaultValues) {
     EXPECT_FALSE(g_config.behaviors.fun.anger);
     EXPECT_TRUE(g_config.behaviors.fun.autumnLeaves);
     EXPECT_TRUE(g_config.behaviors.fun.avoidance);
-    EXPECT_FALSE(g_config.behaviors.fun.boredom);
     EXPECT_TRUE(g_config.behaviors.fun.peeking);
     EXPECT_FALSE(g_config.behaviors.fun.interactiveDrops);
     EXPECT_TRUE(g_config.behaviors.fun.toysEnabled);

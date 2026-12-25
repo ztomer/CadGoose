@@ -3,7 +3,6 @@
 #include "behaviors/states/acid_state.h"
 #include "behaviors/states/anger_state.h"
 #include "behaviors/states/ball_state.h"
-#include "behaviors/states/boredom_state.h"
 #include "behaviors/states/breadcrumb_state.h"
 #include "behaviors/states/drag_state.h"
 #include "behaviors/states/health_state.h"

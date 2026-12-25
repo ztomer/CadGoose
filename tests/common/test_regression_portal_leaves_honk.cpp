@@ -73,7 +73,6 @@ TEST(StalinHonk, BabyStalinOnHonkExists) {
     //   behavior_toys.cpp           (line 96)
     //   behavior_jail.cpp           (line 108)
     //   behavior_portal.cpp         (lines 67, 76)
-    //   behavior_boredom.cpp        (line 49)
     //   behavior_pomodoro.cpp       (line 254 — Audio_PlayHonk)
     //   behavior_acid.cpp           (line 43 — Audio_PlayHonk)
     //

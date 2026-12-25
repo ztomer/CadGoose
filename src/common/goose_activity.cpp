@@ -2,7 +2,6 @@
 #include "goose_activity.h"
 
 #include "behavior.h"
-#include "behaviors/states/boredom_state.h"
 #include "behaviors/states/jail_state.h"
 #include "goose.h"
 
@@ -18,8 +17,6 @@ bool Goose_IsHeld(const Goose& goose) {
 const char* Goose_ActivityName(const Goose& goose) {
     if (IsJailed(goose)) return "In Jail";
     if (goose.isResting) return "Sleeping";
-    auto* boredom = BehaviorStateManager::Instance().Get<BoredomState>(goose.id, "boredom");
-    if (boredom && boredom->isLyingDown) return "Lying Down";
     if (goose.isChewing) return "Eating";
     switch (goose.state) {
         case GooseState::WANDER: return "Wandering";

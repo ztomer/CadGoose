@@ -3,7 +3,6 @@
 #include "goose.h"
 #include "config.h"
 #include "world.h"
-#include "behaviors/states/boredom_state.h"
 #include "behaviors/states/jail_state.h"
 #include "../global_state_reset.h"
 
@@ -135,8 +134,6 @@ TEST_F(BehaviorPresenceTest, NamesWhatHoldsAGooseStill) {
 
     goose->isChewing = true;
     EXPECT_EQ(status(), "Goose: Eating");
-    states.GetOrCreate<BoredomState>(goose->id, "boredom")->isLyingDown = true;
-    EXPECT_EQ(status(), "Goose: Lying Down");
     goose->isResting = true;
     EXPECT_EQ(status(), "Goose: Sleeping");
     states.GetOrCreate<JailState>(goose->id, "jail")->isJailed = true;

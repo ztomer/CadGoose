@@ -307,7 +307,6 @@ struct BehaviorConfig {
     bool anger = false;
     bool autumnLeaves = true;
     bool avoidance = true;
-    bool boredom = false;
     bool peeking = true;
     bool interactiveDrops = false;
     bool toysEnabled = true;

@@ -36,7 +36,7 @@ int main() {
     static const char* kDisable[] = {
         "ball", "breadcrumbs", "anger", "health", "jail", "portal",
         "pomodoro", "presence", "rainbow", "toys", "interactive_drops",
-        "hats", "boredom", "peeking", "acid", "nametag", "honcker",
+        "hats", "peeking", "acid", "nametag", "honcker",
         nullptr
     };
     fprintf(stderr, "\n[2/5] Disabling non-fetch behaviors...\n");

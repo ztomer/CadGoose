@@ -28,14 +28,14 @@ static void ResetBehaviorState() {
 TEST(BehaviorRegistry, ComprehensiveCount) {
     auto& registry = BehaviorRegistry::Instance();
     size_t count = registry.GetBehaviorCount();
-    EXPECT_GE(count, 19);
+    EXPECT_GE(count, 18);
 }
 
 TEST(BehaviorRegistry, BehaviorIds) {
     auto& registry = BehaviorRegistry::Instance();
 
     const char* expectedIds[] = {
-        "toys", "boredom", "peeking",
+        "toys", "peeking",
         "interactive_drops", "pomodoro", "portal", "rainbow", "acid",
         "anger", "health", "honcker", "jail", "nametag",
         "presence", "drag"
@@ -99,10 +99,6 @@ TEST(BehaviorRegistry, ConfigPointers) {
     ASSERT_NE(toys, nullptr);
     EXPECT_EQ(toys->configPtr, &g_config.behaviors.fun.toysEnabled);
 
-    Behavior* boredom = registry.Get("boredom");
-    ASSERT_NE(boredom, nullptr);
-    EXPECT_EQ(boredom->configPtr, &g_config.behaviors.fun.boredom);
-
     Behavior* peeking = registry.Get("peeking");
     ASSERT_NE(peeking, nullptr);
     EXPECT_EQ(peeking->configPtr, &g_config.behaviors.fun.peeking);
@@ -115,7 +111,7 @@ TEST(BehaviorRegistry, ConfigPointers) {
 TEST(BehaviorRegistry, EnabledPtrNotNull) {
     auto& registry = BehaviorRegistry::Instance();
     const char* ids[] = {
-        "toys", "boredom", "peeking",
+        "toys", "peeking",
         "interactive_drops", "pomodoro", "portal", "rainbow", "acid",
         "anger", "health", "honcker", "jail", "nametag",
         "presence", "drag"

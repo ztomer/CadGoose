@@ -342,7 +342,6 @@ rainbow_enabled = false
 interactive_drops_puddle_lifetime = 30.0
 anger_enabled = false
 avoidance_enabled = true
-boredom_enabled = false
 breadcrumbs_enabled = false
 peeking_enabled = true
 acid_enabled = false
