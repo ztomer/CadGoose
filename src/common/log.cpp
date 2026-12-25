@@ -170,7 +170,7 @@ void LogTick(double time, const struct CursorState& cursor) {
         len += snprintf(buffer + len, sizeof(buffer) - len, " c(-,-)");
     len += snprintf(buffer + len, sizeof(buffer) - len, " geese:");
     for (auto* g : ActorManager::Instance().getGeese()) {
-        static constexpr const char* stateNames[] = {"W", "F", "R", "C", "S"};
+        static constexpr const char* stateNames[] = {"W", "F", "R", "C", "S", "B"};
         int si = static_cast<int>(g->state);
         const char* sn = (si >= 0 && si < (int)(sizeof(stateNames)/sizeof(stateNames[0]))) ? stateNames[si] : "?";
         len += snprintf(buffer + len, sizeof(buffer) - len, " %d%s@(%d,%d)d%dv(%d,%d)s%d",

@@ -3,6 +3,8 @@
 #include "goose.h"
 #include "config.h"
 #include "world.h"
+#include "behaviors/states/boredom_state.h"
+#include "behaviors/states/jail_state.h"
 #include "../global_state_reset.h"
 
 // Tracking globals set by stub implementations below
@@ -111,6 +113,34 @@ TEST_F(BehaviorPresenceTest, TickStates) {
     ctx.time = 303.0;
     b->tick(goose, ctx, 0.016, ctx.time);
     EXPECT_TRUE(s_lastStatus.find("Snatching") != std::string::npos);
+
+    goose->state = GooseState::CHASE_BALL;
+    ctx.time = 304.0;
+    b->tick(goose, ctx, 0.016, ctx.time);
+    EXPECT_TRUE(s_lastStatus.find("Chasing Ball") != std::string::npos);
+}
+
+// Each of these said "Goose: Wandering" (CG.GOOSEFAULTS1223). The most specific
+// one wins: a goose put in jail while it sleeps is in jail.
+TEST_F(BehaviorPresenceTest, NamesWhatHoldsAGooseStill) {
+    auto* b = BehaviorRegistry::Instance().Get("presence");
+    ASSERT_NE(b, nullptr);
+    b->init(ctx);
+    auto& states = BehaviorStateManager::Instance();
+    double time = 100.0;
+    auto status = [&] {
+        b->tick(goose, ctx, 0.016, time += 1.0);
+        return s_lastStatus;
+    };
+
+    goose->isChewing = true;
+    EXPECT_EQ(status(), "Goose: Eating");
+    states.GetOrCreate<BoredomState>(goose->id, "boredom")->isLyingDown = true;
+    EXPECT_EQ(status(), "Goose: Lying Down");
+    goose->isResting = true;
+    EXPECT_EQ(status(), "Goose: Sleeping");
+    states.GetOrCreate<JailState>(goose->id, "jail")->isJailed = true;
+    EXPECT_EQ(status(), "Goose: In Jail");
 }
 
 TEST_F(BehaviorPresenceTest, TickVisibilityChange) {

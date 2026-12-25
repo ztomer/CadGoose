@@ -1,5 +1,13 @@
 # Changelog
 
+## December 25, 2026 — The goose's status, boredom, ball and portals
+
+- **The status names what holds the goose (CG.GOOSEFAULTS1223).** It said "Wandering" for a goose that slept in its bed, sat in jail, lay down or ate. `Goose_ActivityName` (`src/common/goose_activity.cpp`) answers for the menu bar and the Linux labels, the most specific first; five copies of the state's words are gone.
+- **A held goose starts nothing.** In bed or in jail (`Goose_IsHeld`) it no longer sighs and honks from boredom ten minutes into a work phase, nor starts a chase after the cursor; in jail it no longer starts a fetch either.
+- **The goose runs after a ball the cursor kicks.** The kick set the cursor chase without a start time, and the next frame ended it as too old. The ball has a state of its own now, `CHASE_BALL`: the goose aims at the ball until it stops, the goose reaches it, or eight seconds have passed, and it does not go for the cursor. The `status` command calls it `chase_ball`.
+- **Interactive drops wait their interval.** The wait was read from the goose's fetch clock, which a drop never set, so after the first interval a flower fell every few seconds. The first drop comes one interval after the start.
+- **A lone portal takes no goose from the top left corner.** The portal that is not placed was read as one at (0, 0).
+
 ## December 25, 2026 — The address sanitizer build runs
 
 - **`ENABLE_ASAN` leaves mimalloc out by itself (CG.GOOSEFAULTS1223).** With both allocators linked in, ASan's free got a mimalloc block and `CadGooseTests` from the documented build aborted before main. The CI test filter now runs under ASan without a report. `test_default_build_set.sh` configures that build too and refuses mimalloc among the inputs.

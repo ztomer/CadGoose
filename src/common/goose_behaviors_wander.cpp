@@ -1,6 +1,7 @@
 // goose_behaviors_wander.cpp
 // Wander behavior logic
 #include "goose.h"
+#include "goose_activity.h"
 #include "random_util.h"
 #include "world.h"
 #include "config.h"
@@ -65,7 +66,9 @@ void handleWander(Goose& g, double time, const CursorState& cursor, int w, int h
 
     bool chased = false;
 
-    bool canChase = (g_world.cursorGrabberId == -1);
+    // A held goose stands on its target, so it is here at every frame.
+    const bool held = Goose_IsHeld(g);
+    bool canChase = (g_world.cursorGrabberId == -1) && !held;
     bool chaseEnabled = g.cursorChaseEnabled;
     bool cursorValid = cursor.hasPos();
     if (canChase && chaseEnabled && cursorValid) {
@@ -85,9 +88,9 @@ void handleWander(Goose& g, double time, const CursorState& cursor, int w, int h
     }
 
     if (!chased) {
-        bool canFetch = (time - g.lastDropTime) > (g_config.item.fetchCooldown + g.randomOffset) && !g.isResting;
-        DebugLog("[FETCH] t=%.1f g%d: lastDrop=%.1f cooldown=%.1f canFetch=%d resting=%d\n",
-                time, g.id, g.lastDropTime, g_config.item.fetchCooldown, canFetch, g.isResting);
+        bool canFetch = (time - g.lastDropTime) > (g_config.item.fetchCooldown + g.randomOffset) && !held;
+        DebugLog("[FETCH] t=%.1f g%d: lastDrop=%.1f cooldown=%.1f canFetch=%d held=%d\n",
+                time, g.id, g.lastDropTime, g_config.item.fetchCooldown, canFetch, held);
 
         int memeProb = g_config.general.memesEnabled ? g.memeFetchBias : 0;
         int noteProb = g.noteFetchBias;

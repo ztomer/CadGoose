@@ -2,6 +2,7 @@
 #include "world.h"
 #include "config.h"
 #include "goose.h"
+#include "goose_activity.h"
 #include "actor.h"
 #include "actor_dropped_item.h"
 #include <cmath>
@@ -12,7 +13,6 @@ bool g_debugOverlayVerbose = false;
 bool g_debugOverlaySelectedOnly = false;
 
 void UiLogTrim();
-const char* GetGooseStateStr(GooseState s);
 
 void draw_debug_overlay(cairo_t* cr, int width, int height, bool verbose, bool selectedOnly) {
     if (!g_config.debug.toTerminal) return;
@@ -60,7 +60,7 @@ void draw_debug_overlay(cairo_t* cr, int width, int height, bool verbose, bool s
     for (auto* goose : ActorManager::Instance().getGeese()) {
         if (filterSelected && goose->id != g_world.selectedGooseId) continue;
 
-        const char* stateStr = GetGooseStateStr(goose->state);
+        const char* stateStr = Goose_ActivityName(*goose);
         const float vmag = (float)std::sqrt(goose->vel.x * goose->vel.x + goose->vel.y * goose->vel.y);
         const char* heldStr = goose->heldItem ? (goose->heldItem->type == ItemData::MEME ? "MEME" : "NOTE") : "none";
         const bool isGrabber = (g_world.cursorGrabberId == goose->id);
@@ -216,17 +216,9 @@ void draw_goose_debug_visuals(cairo_t* cr, Goose* g, const Vector2& origin) {
     cairo_stroke(cr);
 
     // 5. Text info under ID
-    const char* stateName = "UNKNOWN";
-    switch(g->state) {
-        case GooseState::WANDER: stateName = "WANDER"; break;
-        case GooseState::FETCHING: stateName = "FETCHING"; break;
-        case GooseState::RETURNING: stateName = "RETURNING"; break;
-        case GooseState::CHASE_CURSOR: stateName = "CHASE"; break;
-        case GooseState::SNATCH_CURSOR: stateName = "SNATCH"; break;
-    }
     float dist = Vector2::Distance(origin, g->target);
     char infoBuf[64];
-    snprintf(infoBuf, sizeof(infoBuf), "%s (d:%.0f/%.0f)", stateName, dist, threshold);
+    snprintf(infoBuf, sizeof(infoBuf), "%s (d:%.0f/%.0f)", Goose_ActivityName(*g), dist, threshold);
     
     cairo_set_source_rgba(cr, 1, 1, 1, 0.7);
     cairo_move_to(cr, g->pos.x + 15, g->pos.y - 10);

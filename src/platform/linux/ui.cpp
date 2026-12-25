@@ -10,6 +10,7 @@
 #include "config.h"
 #include "assets.h"
 #include "goose.h"
+#include "goose_activity.h"
 #include "actor.h"
 #include "actor_dropped_item.h"
 #include <algorithm>
@@ -225,17 +226,9 @@ void draw_overlay(GtkDrawingArea* area, cairo_t* cr, int width, int height, gpoi
             cairo_stroke(cr);
 
             // 5. Text info under ID
-            const char* stateName = "UNKNOWN";
-            switch(g.state) {
-                case GooseState::WANDER: stateName = "WANDER"; break;
-                case GooseState::FETCHING: stateName = "FETCHING"; break;
-                case GooseState::RETURNING: stateName = "RETURNING"; break;
-                case GooseState::CHASE_CURSOR: stateName = "CHASE"; break;
-                case GooseState::SNATCH_CURSOR: stateName = "SNATCH"; break;
-            }
             float dist = Vector2::Distance(origin, g.target);
             char infoBuf[64];
-            snprintf(infoBuf, sizeof(infoBuf), "%s (d:%.0f/%.0f)", stateName, dist, threshold);
+            snprintf(infoBuf, sizeof(infoBuf), "%s (d:%.0f/%.0f)", Goose_ActivityName(g), dist, threshold);
             
             cairo_set_source_rgba(cr, 1, 1, 1, 0.7);
             cairo_move_to(cr, g.pos.x + 15, g.pos.y - 10);

@@ -1,9 +1,9 @@
 #include <cstdarg>
 #include "random_util.h"
 #include "goose.h"
+#include "goose_activity.h"
 #include "assets.h"
 #include "behavior.h"
-#include "behaviors/states/jail_state.h"
 #include "event_bus.h"
 #include "config.h"
 #include "goose_math.h"
@@ -190,7 +190,8 @@ void Goose::UpdateDirection() {
 static float CalculateTargetSpeed(const Goose& g, float dist) {
   bool needsRun = (dist > g_config.movement.runDistanceThreshold ||
                    g.state == GooseState::FETCHING || g.state == GooseState::CHASE_CURSOR ||
-                   g.state == GooseState::SNATCH_CURSOR || g.state == GooseState::RETURNING);
+                   g.state == GooseState::SNATCH_CURSOR || g.state == GooseState::RETURNING ||
+                   g.state == GooseState::CHASE_BALL);
   float baseSpeed = needsRun ? g_config.movement.baseRunSpeed : g_config.movement.baseWalkSpeed;
 
   if (IsNighttime()) {
@@ -256,9 +257,7 @@ void Goose::UpdateDetection(double time, int w, int h) {
   }
 
   // Stuck detection: only check during movement states, skip stationary modes
-  auto* jailState = BehaviorStateManager::Instance().Get<JailState>(id, "jail");
-  bool isJailed = (jailState && jailState->isJailed);
-  bool isStationary = isResting || isJailed || state == GooseState::SNATCH_CURSOR;
+  bool isStationary = Goose_IsHeld(*this) || state == GooseState::SNATCH_CURSOR;
   float distMoved = Vector2::Length(pos - stuckCheckPos);
   if (!isStationary && (state == GooseState::WANDER || state == GooseState::CHASE_CURSOR || state == GooseState::FETCHING || state == GooseState::RETURNING)) {
     if (distMoved > kStuckMinMovementThreshold) {
@@ -307,7 +306,7 @@ CursorAction Goose::Update(double dt, double time, int w, int h,
                            const CursorState &cursor) {
   lastUpdateTime = time;
   if (state != prevState) {
-    static constexpr const char* stateNames[] = {"W", "F", "R", "C", "S"};
+    static constexpr const char* stateNames[] = {"W", "F", "R", "C", "S", "B"};
     constexpr int kStateCount = (int)(sizeof(stateNames)/sizeof(stateNames[0]));
     int pi = static_cast<int>(prevState);
     int ci = static_cast<int>(state);

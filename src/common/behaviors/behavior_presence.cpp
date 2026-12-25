@@ -4,6 +4,7 @@
 // ===========================
 #include "behavior.h"
 #include "goose.h"
+#include "goose_activity.h"
 #include "config.h"
 #include "world.h"
 
@@ -34,17 +35,8 @@ static void tick(Goose* goose, BehaviorContext& ctx, double dt, double time) {
     if (time - s_lastUpdate < 0.5) return;
     s_lastUpdate = time;
 
-    const char* status = "Wandering";
-    switch (goose->state) {
-        case GooseState::WANDER: status = "Wandering"; break;
-        case GooseState::FETCHING: status = "Fetching"; break;
-        case GooseState::RETURNING: status = "Returning"; break;
-        case GooseState::CHASE_CURSOR: status = "Chasing Cursor"; break;
-        case GooseState::SNATCH_CURSOR: status = "Snatching Cursor"; break;
-    }
-
     char fullStatus[64];
-    snprintf(fullStatus, sizeof(fullStatus), "Goose: %s", status);
+    snprintf(fullStatus, sizeof(fullStatus), "Goose: %s", Goose_ActivityName(*goose));
     Presence_UpdateStatusFromBehavior(fullStatus);
 
     bool targetVisible = g_config.behaviors.info.visible;

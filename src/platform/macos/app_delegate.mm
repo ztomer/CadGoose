@@ -27,6 +27,7 @@
 #import "item_window.h"
 #import "effect_window.h"
 #include "goose.h"
+#include "goose_activity.h"
 #include "actor.h"
 #include "assets.h"
 
@@ -334,17 +335,8 @@ extern void (*g_updateStatusBarIconFn)();
     DEBUG_LOG("App ready, entering run loop...");
 
     if (g_config.behaviors.info.presence && !initialGeese.empty()) {
-        auto& goose = *initialGeese.front();
-        const char* stateStr = "?";
-        switch (goose.state) {
-            case GooseState::WANDER: stateStr = "W"; break;
-            case GooseState::FETCHING: stateStr = "F"; break;
-            case GooseState::RETURNING: stateStr = "R"; break;
-            case GooseState::CHASE_CURSOR: stateStr = "C"; break;
-            case GooseState::SNATCH_CURSOR: stateStr = "S"; break;
-            default: stateStr = "?"; break;
-        }
-        self.statusItem.button.title = [NSString stringWithUTF8String:stateStr];
+        self.statusItem.button.title =
+            [NSString stringWithFormat:@"Goose: %s", Goose_ActivityName(*initialGeese.front())];
     }
 }
 

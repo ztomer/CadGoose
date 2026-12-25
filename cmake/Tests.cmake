@@ -119,6 +119,7 @@ if(APPLE)
         src/common/config_string.cpp
         src/common/cursor_backend.cpp
         src/common/goose.cpp
+        src/common/goose_activity.cpp
         src/common/goose_rig.cpp
         src/common/goose_forces.cpp
         src/common/goose_behaviors_internal.cpp

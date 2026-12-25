@@ -191,17 +191,6 @@ void AppActions_SetApplication(GtkApplication* app) { (void)app; }
 
 void UiLogTrim() {}
 
-const char* GetGooseStateStr(GooseState s) {
-    switch (s) {
-        case GooseState::WANDER:       return "WANDER";
-        case GooseState::FETCHING:     return "FETCHING";
-        case GooseState::RETURNING:    return "RETURNING";
-        case GooseState::CHASE_CURSOR: return "CHASE_CURSOR";
-        case GooseState::SNATCH_CURSOR: return "SNATCH_CURSOR";
-        default:                       return "UNKNOWN";
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Goose Cairo drawing
 // ---------------------------------------------------------------------------

@@ -17,15 +17,17 @@ static void init(BehaviorContext& ctx) {
 }
 
 static void tick(Goose* goose, BehaviorContext& ctx, double dt, double time) {
-    (void)ctx; (void)dt; (void)time;
+    (void)ctx; (void)dt;
 
     if (goose->heldItem) return;
     if (goose->state != GooseState::WANDER) return;
 
-    double lastDrop = goose->lastDropTime;
-    bool shouldDrop = (time - lastDrop >= g_config.behaviors.interactiveDrops.dropInterval) && ((rng_util::RandRange(kInteractiveDropProbability)) == 0);
+    // Its own clock: goose->lastDropTime is the wait between fetches.
+    auto* state = BehaviorStateManager::Instance().GetOrCreate<InteractiveDropsState>(goose->id, "interactive_drops");
+    bool shouldDrop = (time - state->lastDropTime >= g_config.behaviors.interactiveDrops.dropInterval) && ((rng_util::RandRange(kInteractiveDropProbability)) == 0);
 
     if (shouldDrop) {
+        state->lastDropTime = time;
         Vector2 dropPos = goose->GetBeakTipDevice();
         float hue = (rng_util::RandRange(360)) / 360.0f * 360.0f;
         FlowerActor* flower = new FlowerActor(dropPos, hue, time);

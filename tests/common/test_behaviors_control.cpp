@@ -166,36 +166,6 @@ TEST(NametagBehavior, NameBoxPosition) {
 // ===========================
 // Presence Behavior Tests
 // ===========================
-TEST(PresenceBehavior, StateLabels) {
-    GooseState state = GooseState::WANDER;
-    const char* label = "Unknown";
-    switch (state) {
-        case GooseState::WANDER: label = "Wandering"; break;
-        case GooseState::FETCHING: label = "Fetching"; break;
-        case GooseState::RETURNING: label = "Returning"; break;
-        case GooseState::CHASE_CURSOR: label = "Chasing Cursor"; break;
-        case GooseState::SNATCH_CURSOR: label = "Snatching Cursor"; break;
-    }
-    EXPECT_STREQ(label, "Wandering");
-
-    state = GooseState::FETCHING;
-    switch (state) {
-        case GooseState::WANDER: label = "Wandering"; break;
-        case GooseState::FETCHING: label = "Fetching"; break;
-        case GooseState::RETURNING: label = "Returning"; break;
-        case GooseState::CHASE_CURSOR: label = "Chasing Cursor"; break;
-        case GooseState::SNATCH_CURSOR: label = "Snatching Cursor"; break;
-    }
-    EXPECT_STREQ(label, "Fetching");
-}
-
-TEST(PresenceBehavior, StatusFormat) {
-    const char* status = "Wandering";
-    char fullStatus[64];
-    snprintf(fullStatus, sizeof(fullStatus), "Goose: %s", status);
-    EXPECT_STREQ(fullStatus, "Goose: Wandering");
-}
-
 TEST(PresenceBehavior, UpdateInterval) {
     double time = 0.0;
     double lastUpdate = 0.0;

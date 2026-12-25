@@ -5,6 +5,7 @@
 #include "world.h"
 #include "actor.h"
 #include "actor_flower.h"
+#include "behaviors/states/interactive_drops_state.h"
 #include "random_util.h"
 #include "platform_input_mock.h"
 
@@ -19,7 +20,6 @@ protected:
         goose->behaviorsEnabled = true;
         goose->pos = {500, 500};
         goose->state = GooseState::WANDER;
-        goose->lastDropTime = -100;
         ctx.goose = goose;
         ctx.time = 100;
         ctx.world = &g_world;
@@ -30,6 +30,10 @@ protected:
         ActorManager::Instance().destroyAllOfType(ActorType::Flower);
         delete goose;
         PlatformInputMock_Reset();
+    }
+
+    InteractiveDropsState* drops() {
+        return BehaviorStateManager::Instance().GetOrCreate<InteractiveDropsState>(goose->id, "interactive_drops");
     }
 
     Goose* goose;
@@ -77,7 +81,7 @@ TEST_F(BehaviorInteractiveDropsTest, TickWithinDropIntervalNoDrop) {
     ASSERT_NE(b, nullptr);
     b->init(ctx);
 
-    goose->lastDropTime = 99.5;
+    drops()->lastDropTime = 99.5;
 
     b->tick(goose, ctx, 0.016, 100.0);
 
@@ -89,7 +93,7 @@ TEST_F(BehaviorInteractiveDropsTest, TickPastIntervalWithRngHit) {
     ASSERT_NE(b, nullptr);
     b->init(ctx);
 
-    goose->lastDropTime = 80;
+    drops()->lastDropTime = 80;
     goose->pos = {500, 500};
 
     rng_util::Seed(0);
@@ -106,7 +110,7 @@ TEST_F(BehaviorInteractiveDropsTest, TickDeterministicDropWithSeed185) {
     ASSERT_NE(b, nullptr);
     b->init(ctx);
 
-    goose->lastDropTime = 80;
+    drops()->lastDropTime = 80;
     goose->pos = {500, 500};
     float saveInterval = g_config.behaviors.interactiveDrops.dropInterval;
     g_config.behaviors.interactiveDrops.dropInterval = 10.0f;
@@ -126,11 +130,32 @@ TEST_F(BehaviorInteractiveDropsTest, TickPastIntervalWithRngMiss) {
     ASSERT_NE(b, nullptr);
     b->init(ctx);
 
-    goose->lastDropTime = 80;
+    drops()->lastDropTime = 80;
 
     rng_util::Seed(1);
 
     b->tick(goose, ctx, 0.016, 100.0);
 
     EXPECT_EQ(ActorManager::Instance().countByType(ActorType::Flower), 0);
+}
+
+// The wait was read from the goose's fetch clock, which a drop never sets: past
+// the first interval a flower fell every 400 frames or so (CG.GOOSEFAULTS1223).
+TEST_F(BehaviorInteractiveDropsTest, OneDropWaitsForTheNextInterval) {
+    auto* b = BehaviorRegistry::Instance().Get("interactive_drops");
+    ASSERT_NE(b, nullptr);
+    b->init(ctx);
+    g_config.behaviors.interactiveDrops.dropInterval = 10.0f;
+    const double fetchClock = goose->lastDropTime;
+    auto flowersAfterTick = [&](double time) {
+        rng_util::Seed(185);  // the roll hits
+        b->tick(goose, ctx, 0.016, time);
+        return ActorManager::Instance().countByType(ActorType::Flower);
+    };
+
+    EXPECT_EQ(flowersAfterTick(100.0), 1);
+    EXPECT_EQ(flowersAfterTick(100.1), 1);
+    EXPECT_EQ(flowersAfterTick(109.9), 1);
+    EXPECT_EQ(flowersAfterTick(110.0), 2);
+    EXPECT_EQ(goose->lastDropTime, fetchClock);  // a drop does not hold back fetching
 }

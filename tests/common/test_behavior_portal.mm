@@ -191,6 +191,29 @@ TEST_F(BehaviorPortalTest, GooseInPortalBTeleportsToA) {
     EventBus::Instance().Unsubscribe(sub);
 }
 
+// A portal that is not there sits at (0, 0) in the state: with only one placed,
+// a goose in the top left corner was sent to it (CG.GOOSEFAULTS1223).
+TEST_F(BehaviorPortalTest, ALonePortalTakesNoGooseFromTheCorner) {
+    auto* b = BehaviorRegistry::Instance().Get("portal");
+    ASSERT_NE(b, nullptr);
+
+    for (int key : {keyOne(), keyTwo()}) {
+        SCOPED_TRACE(key == keyOne() ? "only A" : "only B");
+        BehaviorStateManager::Instance().ClearAll();
+        b->init(ctx);
+        PlatformInputMock_SetMousePosition(700, 800);
+        PlatformInputMock_SetKeyState(key, true);
+        goose->pos = {500, 500};
+        b->tick(goose, ctx, 0.016, 1.0);
+        PlatformInputMock_SetKeyState(key, false);
+
+        goose->pos = {10, 10};
+        b->tick(goose, ctx, 0.016, 2.0);
+        EXPECT_FLOAT_EQ(goose->pos.x, 10);
+        EXPECT_FLOAT_EQ(goose->pos.y, 10);
+    }
+}
+
 TEST_F(BehaviorPortalTest, JustTeleportedGuard) {
     auto* b = BehaviorRegistry::Instance().Get("portal");
     ASSERT_NE(b, nullptr);

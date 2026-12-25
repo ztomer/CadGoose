@@ -157,6 +157,7 @@ std::string AppActions_GetStatus() {
             case GooseState::RETURNING: out << "returning"; break;
             case GooseState::CHASE_CURSOR: out << "chase_cursor"; break;
             case GooseState::SNATCH_CURSOR: out << "snatch_cursor"; break;
+            case GooseState::CHASE_BALL: out << "chase_ball"; break;
         }
         out << "\n";
         out << "goose_heldItem=" << (g.heldItem ? "yes" : "no") << "\n";

@@ -2,6 +2,7 @@
 #include "random_util.h"
 #include "behaviors/states/boredom_state.h"
 #include "goose.h"
+#include "goose_activity.h"
 #include "config.h"
 #include "world.h"
 #include "goose_math.h"
@@ -27,6 +28,12 @@ static void init(BehaviorContext& ctx) {
 static void tick(Goose* goose, BehaviorContext& ctx, double dt, double time) {
     (void)dt;
     auto* state = BehaviorStateManager::Instance().GetOrCreate<BoredomState>(goose->id, "boredom");
+
+    // Asleep or in jail is not idle: it stands still because it is held there.
+    if (Goose_IsHeld(*goose)) {
+        state->Reset();
+        return;
+    }
 
     if (state->isLyingDown) {
         double lieDuration = time - state->lieDownStartTime;

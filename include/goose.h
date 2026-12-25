@@ -26,7 +26,7 @@ void GooseSeparationCache_Update(const std::vector<Goose*>& geese);
 // precomputed cache (no vector rebuild required).
 int GooseSeparationCache_CountFetching();
 
-enum class GooseState { WANDER, FETCHING, RETURNING, CHASE_CURSOR, SNATCH_CURSOR };
+enum class GooseState { WANDER, FETCHING, RETURNING, CHASE_CURSOR, SNATCH_CURSOR, CHASE_BALL };
 enum class FetchType : int { Random = -1, Meme = 0, Text = 1, TestImage = 2 };
 
 struct FootState {

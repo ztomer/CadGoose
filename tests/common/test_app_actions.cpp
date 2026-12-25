@@ -219,6 +219,10 @@ TEST(AppActions, GetStatusWithFetchingState) {
     status = AppActions_GetStatus();
     EXPECT_NE(status.find("goose_state=snatch_cursor"), std::string::npos);
 
+    g->state = GooseState::CHASE_BALL;
+    status = AppActions_GetStatus();
+    EXPECT_NE(status.find("goose_state=chase_ball"), std::string::npos);
+
     AppActions_ClearGeese();
 }
 

@@ -6,6 +6,7 @@
 #include "world.h"
 #include "config.h"
 #include "goose.h"
+#include "goose_activity.h"
 #include "actor.h"
 #include <string>
 
@@ -126,19 +127,10 @@ void RefreshSelectedGooseUi() {
         if (!g) {
             gtk_label_set_text(GTK_LABEL(g_labelSelectedInfo), "Selected: (none)");
         } else {
-            const char* stateStr;
-            switch (g->state) {
-                case GooseState::WANDER: stateStr = "WANDER"; break;
-                case GooseState::FETCHING: stateStr = "FETCHING"; break;
-                case GooseState::RETURNING: stateStr = "RETURNING"; break;
-                case GooseState::CHASE_CURSOR: stateStr = "CHASE"; break;
-                case GooseState::SNATCH_CURSOR: stateStr = "SNATCH"; break;
-                default: stateStr = "???"; break;
-            }
             const char* heldStr = g->heldItem ? (g->heldItem->type == ItemData::MEME ? "MEME" : "NOTE") : "none";
             char buf[256];
             snprintf(buf, sizeof(buf), "Selected: ID %d | %s | held:%s | pos:(%.0f,%.0f) | cursorGrab:%s",
-                     g->id, stateStr, heldStr, g->pos.x, g->pos.y, (g_world.cursorGrabberId == g->id) ? "Y" : "N");
+                     g->id, Goose_ActivityName(*g), heldStr, g->pos.x, g->pos.y, (g_world.cursorGrabberId == g->id) ? "Y" : "N");
             gtk_label_set_text(GTK_LABEL(g_labelSelectedInfo), buf);
         }
     }

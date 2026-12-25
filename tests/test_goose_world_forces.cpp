@@ -13,6 +13,8 @@
 #include "actor_dropped_item.h"
 
 #include "assets.h"
+#include "behavior.h"
+#include "behaviors/states/jail_state.h"
 #include "cursor_io.h"
 
 // --- world.cpp coverage ---
@@ -145,6 +147,34 @@ TEST(GooseBehaviorDetail, ChaseCursor_Timeout) {
     g.Update(0.1, 100.0, 1920, 1080, c);
     EXPECT_EQ(g.state, GooseState::WANDER);
     g_world.cursorGrabberId = origGrabber;
+}
+
+// A held goose stands on its target, so it "arrives" at every frame and rolled
+// for a chase each time, with the honk that starts one (CG.GOOSEFAULTS1223).
+TEST(GooseBehaviorDetail, Wander_AHeldGooseStartsNoErrand) {
+    g_world.cursorGrabberId = -1;
+    g_config.cursor.chaseChance = 100;
+    g_config.item.fetchBaseChance = 100;
+    g_config.item.maxFetchBias = 100;
+    CursorState c;
+    c.caps = CAP_GET_POS;
+    c.position = {900, 500};
+
+    auto errand = [&](bool resting, bool jailed, const CursorState& cursor) {
+        BehaviorStateManager::Instance().ClearAll();
+        Goose g(424, "Held", 1920, 1080);
+        g.pos = g.target = {500, 500};
+        g.isResting = resting;
+        BehaviorStateManager::Instance().GetOrCreate<JailState>(g.id, "jail")->isJailed = jailed;
+        g.Update(0.016, 100.0, 1920, 1080, cursor);
+        return g.state;
+    };
+
+    EXPECT_EQ(errand(false, false, c), GooseState::CHASE_CURSOR);  // the roll does hit
+    EXPECT_EQ(errand(true, false, c), GooseState::WANDER);
+    EXPECT_EQ(errand(false, true, c), GooseState::WANDER);
+    EXPECT_EQ(errand(false, false, {}), GooseState::FETCHING);
+    EXPECT_EQ(errand(false, true, {}), GooseState::WANDER);
 }
 
 TEST(GooseBehaviorDetail, Wander_TextOnlyFetch) {

@@ -4,6 +4,7 @@
 #include "config.h"
 #include "random_util.h"
 #include "behaviors/states/boredom_state.h"
+#include "behaviors/states/jail_state.h"
 
 struct RenderCall {
     enum Type { SaveState, RestoreState, DrawEllipse, DrawLine };
@@ -212,6 +213,38 @@ TEST_F(BehaviorBoredomTest, IdleLongEnoughTriggersSighWithRng) {
     EXPECT_TRUE(state->isSighing);
     EXPECT_EQ(state->sighStartTime, 601.0);
     EXPECT_EQ(goose->honkCount, 1);
+}
+
+// A goose in its bed has speed 0, so ten minutes into a work phase it sighed and
+// honked (CG.GOOSEFAULTS1223). Once it is up again its idle time starts at zero.
+TEST_F(BehaviorBoredomTest, AHeldGooseIsNotBored) {
+    auto* b = BehaviorRegistry::Instance().Get("boredom");
+    ASSERT_NE(b, nullptr);
+    auto& states = BehaviorStateManager::Instance();
+    auto* jail = states.GetOrCreate<JailState>(goose->id, "jail");
+
+    for (bool jailed : {false, true}) {
+        SCOPED_TRACE(jailed ? "jailed" : "asleep");
+        b->init(ctx);
+        goose->honkCount = 0;
+        goose->currentSpeed = 0.0f;
+        auto hold = [&](bool on) { (jailed ? jail->isJailed : goose->isResting) = on; };
+        auto tick = [&](double time) {
+            rng_util::Seed(474);  // RandRange(600) == 0: a goose idle long enough sighs
+            b->tick(goose, ctx, 0.016, time);
+        };
+
+        tick(1.0);  // idle since 1.0, then held
+        hold(true);
+        tick(700.0);
+        EXPECT_EQ(goose->honkCount, 0);
+        hold(false);
+        tick(701.0);
+        tick(702.0);
+        EXPECT_EQ(goose->honkCount, 0);
+        tick(1400.0);
+        EXPECT_EQ(goose->honkCount, 1);
+    }
 }
 
 TEST_F(BehaviorBoredomTest, RenderNull) {
