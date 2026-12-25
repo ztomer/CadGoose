@@ -464,7 +464,6 @@ static DevicePoint RotatedBoundsSize(float width, float height, float rotation, 
     for (NSNumber* key in _windows) {
         ItemWindow* win = _windows[key];
         if (win && !win.shown) {
-            [win display];
             [win orderFront:nil];
             win.shown = YES;
         }
