@@ -1,5 +1,9 @@
 # Changelog
 
+## December 25, 2026 — One of each on the desktop
+
+- **The ball rolls at its own speed (CG.WORLDTHINGS).** Every goose moved it once more in each frame: with one goose it ran at twice its speed, with three at four times. It is moved once now, so it looks slower than before. It rolls as far, and takes the time its settings say. Switched off while no goose is there, it goes as soon as the next one comes.
+
 ## December 25, 2026 — What does not work is gone
 
 - **Boredom Sigh is gone (CG.BOREDOMSTARTS).** The switch promised a goose that sighs and lies down after ten idle minutes. A goose on its feet is never idle for that long: it only ever happened to one asleep in its bed, and since the sleeping goose starts nothing, never. The switch, the `boredom_enabled` setting, its row for MCP and the status "Lying Down" went with it. A settings file that still names it loads as before and loses no other value.

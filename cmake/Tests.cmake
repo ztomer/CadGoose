@@ -40,6 +40,7 @@ if(APPLE)
         tests/common/test_behavior_exception.cpp
         tests/common/test_behavior_ball.cpp
         tests/common/test_behavior_breadcrumbs.cpp
+        tests/common/test_world_things.mm
         tests/common/test_behavior_core.cpp
         tests/common/test_behavior_physics.cpp
         tests/common/test_leafpile_scaling.cpp

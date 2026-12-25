@@ -97,14 +97,23 @@ void BehaviorRegistry::TickAll(Goose* goose, double dt, double time) {
         auto* state = BehaviorStateManager::Instance().GetOrCreate<BehaviorState>(goose->id, behavior->id);
         bool wasEnabled = state ? state->wasEnabled : false;
 
-        // Detect enabled→disabled transition and run cleanup
-        if (wasEnabled && !isEnabled && behavior->cleanup) {
+        // Detect enabled→disabled transition and run cleanup. For a thing of
+        // the desktop the first goose to tick sees it, for all of them.
+        bool switchedOff = wasEnabled && !isEnabled;
+        if (behavior->world) {
+            auto* world = BehaviorStateManager::Instance().GetWorld<BehaviorState>(behavior->id);
+            switchedOff = world && world->wasEnabled && !isEnabled;
+        }
+        if (switchedOff && behavior->cleanup) {
             try {
                 behavior->cleanup(ctx);
             } catch (const std::exception& e) {
                 fprintf(stderr, "[BEHAVIOR] Cleanup failed for %s: %s\n",
                         behavior->id, e.what());
             }
+        }
+        if (switchedOff && behavior->world) {
+            BehaviorStateManager::Instance().RemoveWorld(behavior->id);
         }
 
         // Detect disabled→enabled transition and run init
@@ -136,6 +145,10 @@ void BehaviorRegistry::TickAll(Goose* goose, double dt, double time) {
             if (auto* live = BehaviorStateManager::Instance()
                                  .Get<BehaviorState>(gooseId, behavior->id)) {
                 live->wasEnabled = isEnabled;
+            }
+            if (behavior->world && isEnabled) {
+                BehaviorStateManager::Instance()
+                    .GetOrCreateWorld<BehaviorState>(behavior->id)->wasEnabled = true;
             }
         }
     }
@@ -174,7 +187,7 @@ void BehaviorRegistry::CleanupAll(Goose* goose) {
     ctx.time = g_time;
 
     for (auto* behavior : behaviors) {
-        if (behavior->cleanup) {
+        if (behavior->cleanup && !behavior->world) {
             try {
                 behavior->cleanup(ctx);
             } catch (...) {

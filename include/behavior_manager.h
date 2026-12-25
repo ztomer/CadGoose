@@ -1,6 +1,7 @@
 #ifndef BEHAVIOR_MANAGER_H
 #define BEHAVIOR_MANAGER_H
 
+#include <limits>
 #include <unordered_map>
 #include <memory>
 #include <shared_mutex>
@@ -44,6 +45,20 @@ public:
         return nullptr;
     }
 
+    // The state of a thing that exists once on the desktop, however many geese
+    // there are (Behavior::world). It outlives every goose; it goes when the
+    // behavior is switched off.
+    template<typename T>
+    T* GetOrCreateWorld(const char* behaviorId) { return GetOrCreate<T>(kWorldId, behaviorId); }
+
+    template<typename T>
+    T* GetWorld(const char* behaviorId) { return Get<T>(kWorldId, behaviorId); }
+
+    void RemoveWorld(const char* behaviorId) {
+        std::unique_lock<std::shared_mutex> lock(mutex_);
+        states.erase(MakeKey(kWorldId, behaviorId));
+    }
+
     bool Has(int gooseId, const char* behaviorId) {
         return Get<BehaviorState>(gooseId, behaviorId) != nullptr;
     }
@@ -72,6 +87,8 @@ public:
     }
 
 private:
+    static constexpr int kWorldId = std::numeric_limits<int>::min();  // no goose's id
+
     // States hold EventSubscriptions, so the bus must outlive them: made first,
     // it is destroyed last.
     BehaviorStateManager() { EventBus::Instance(); }

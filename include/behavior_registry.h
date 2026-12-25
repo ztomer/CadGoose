@@ -24,6 +24,10 @@ struct Behavior {
     RenderFunc render;
     CleanupFunc cleanup;
 
+    // Its things belong to the desktop, not to a goose: cleanup runs once when
+    // the behavior is switched off, and never because one goose goes.
+    bool world = false;
+
     bool renderOnGround = false;
     const char** conflicts = nullptr;
     int priority = 0;
@@ -83,7 +87,7 @@ private:
 
 // Centralized behavior constructor — enabledPtr and configPtr always
 // point to the same config bool, preventing the toggle-desync bug.
-#define BEHAVIOR_DEF_FULL(bid, bname, bdesc, configBool, initFn, tickFn, renderFn, cleanupFn, starterFlag, groundFlag) \
+#define BEHAVIOR_DEF_FULL(bid, bname, bdesc, configBool, initFn, tickFn, renderFn, cleanupFn, starterFlag, groundFlag, worldFlag) \
     Behavior { \
         .id = bid, \
         .name = bname, \
@@ -94,6 +98,7 @@ private:
         .tick = tickFn, \
         .render = renderFn, \
         .cleanup = cleanupFn, \
+        .world = worldFlag, \
         .renderOnGround = groundFlag, \
         .conflicts = nullptr, \
         .priority = 0, \
@@ -101,16 +106,19 @@ private:
     }
 
 #define BEHAVIOR_DEF(bid, bname, bdesc, configBool, initFn, tickFn, renderFn) \
-    BEHAVIOR_DEF_FULL(bid, bname, bdesc, configBool, initFn, tickFn, renderFn, nullptr, false, false)
+    BEHAVIOR_DEF_FULL(bid, bname, bdesc, configBool, initFn, tickFn, renderFn, nullptr, false, false, false)
 
 #define BEHAVIOR_DEF_STARTER(bid, bname, bdesc, configBool, initFn, tickFn, renderFn) \
-    BEHAVIOR_DEF_FULL(bid, bname, bdesc, configBool, initFn, tickFn, renderFn, nullptr, true, false)
+    BEHAVIOR_DEF_FULL(bid, bname, bdesc, configBool, initFn, tickFn, renderFn, nullptr, true, false, false)
 
 #define BEHAVIOR_DEF_GROUND(bid, bname, bdesc, configBool, initFn, tickFn, renderFn) \
-    BEHAVIOR_DEF_FULL(bid, bname, bdesc, configBool, initFn, tickFn, renderFn, nullptr, false, true)
+    BEHAVIOR_DEF_FULL(bid, bname, bdesc, configBool, initFn, tickFn, renderFn, nullptr, false, true, false)
 
 #define BEHAVIOR_DEF_CUSTOM(bid, bname, bdesc, configBool, initFn, tickFn, renderFn, cleanupFn, starterFlag, groundFlag) \
-    BEHAVIOR_DEF_FULL(bid, bname, bdesc, configBool, initFn, tickFn, renderFn, cleanupFn, starterFlag, groundFlag)
+    BEHAVIOR_DEF_FULL(bid, bname, bdesc, configBool, initFn, tickFn, renderFn, cleanupFn, starterFlag, groundFlag, false)
+
+#define BEHAVIOR_DEF_WORLD(bid, bname, bdesc, configBool, initFn, tickFn, renderFn, cleanupFn, starterFlag) \
+    BEHAVIOR_DEF_FULL(bid, bname, bdesc, configBool, initFn, tickFn, renderFn, cleanupFn, starterFlag, false, true)
 
 #define BEHAVIOR_ENABLED(goose, name) \
     ([]() { \

@@ -170,6 +170,7 @@ protected:
         time += dt;
         goose.Update(0.016, time, 1920, 1080, cursor.cursor);
         behavior->tick(&goose, ctx, 0.016, time);
+        ActorManager::Instance().tickAll(g_world, 0.016, time);  // the ball: this goose is not in the list
     }
     // The cursor touches the ball from the left, so it rolls to the right.
     void Kick() {
@@ -239,8 +240,8 @@ TEST_F(BallChaseTest, AHeldGooseLeavesTheBallAlone) {
     EXPECT_EQ(goose.state, GooseState::WANDER);
 }
 
-// One ball for all geese: switching it off runs cleanup for each goose, and only
-// the first finds a ball to remove.
+// One ball for all geese: switching it off runs cleanup once, for whichever goose
+// ticks first; the others end their chase in the tick that finds no ball.
 TEST_F(BallChaseTest, SwitchingTheBallOffEndsTheChase) {
     Kick();
     ASSERT_EQ(goose.state, GooseState::CHASE_BALL);
