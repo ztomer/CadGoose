@@ -13,6 +13,14 @@
 #include "hotkey.h"
 #include "platform_input_mock.h"
 
+// Stands in for the EffectWindow the bed's registration fills in: a real one
+// needs a display.
+@interface BedWindowDouble : NSObject
+@property (nonatomic, assign) void* cgImage;
+@end
+@implementation BedWindowDouble
+@end
+
 namespace {
 
 constexpr double kFrame = 1.0 / 60.0;
@@ -79,11 +87,11 @@ TEST_F(WorldThingsTest, SwitchingOffCleansUpOnceForAllGeese) {
     Frame();
     EXPECT_NE(states.GetWorld<BehaviorState>("world_thing"), nullptr);
 
-    BehaviorRegistry::Instance().CleanupAll(first);  // one goose goes
-    states.RemoveForGoose(first->id);
+    BehaviorRegistry::Instance().CleanupAll(first);  // what is one goose's goes
     EXPECT_EQ(cleanups, 0);
     EXPECT_NE(states.GetWorld<BehaviorState>("world_thing"), nullptr);
 
+    Frame();  // both geese have seen it on
     enabled = false;
     Frame();
     Frame();
@@ -424,9 +432,10 @@ TEST_F(WorldPomodoroTest, ThePersonsClearAndTheSwitchStartAnew) {
 }
 
 TEST_F(WorldPomodoroTest, OneBedStandsInTheCornerWhileAGooseSleeps) {
+    // The first is the app's own; test_effect_registration.mm adds more.
     const EffectRegistration* bed = nullptr;
     for (const auto& reg : EffectGetRegistrations()) {
-        if (reg.type == EffectTypePomodoroBed) bed = &reg;
+        if (!bed && reg.type == EffectTypePomodoroBed) bed = &reg;
     }
     ASSERT_NE(bed, nullptr);
     const Vector2 corner{1920 - 150, 1080 - 100};
@@ -442,6 +451,17 @@ TEST_F(WorldPomodoroTest, OneBedStandsInTheCornerWhileAGooseSleeps) {
     EXPECT_EQ(bed->getPositions()[0].y, corner.y);
     EXPECT_TRUE(bed->existsAt(corner));
     EXPECT_FALSE(bed->existsAt({10, 10}));
+
+    // Its window gets the picture, and the size of it.
+    CGImageRef picture = (CGImageRef)Pomodoro_GetBedInfo().bedImage;
+    ASSERT_NE(picture, nullptr);
+    const float larger = std::max(CGImageGetWidth(picture), CGImageGetHeight(picture));
+    EXPECT_FLOAT_EQ(bed->getRadius(corner), larger * 0.5f);
+    BedWindowDouble* window = [BedWindowDouble new];
+    bed->configureWindow((EffectWindow*)window, {10, 10});
+    EXPECT_EQ(window.cgImage, nullptr);
+    bed->configureWindow((EffectWindow*)window, corner);
+    EXPECT_EQ(window.cgImage, (void*)picture);
 
     g_config.behaviors.systems.pomodoro = false;
     Frame();

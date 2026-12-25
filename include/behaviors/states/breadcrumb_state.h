@@ -8,11 +8,6 @@
 struct BreadCrumbState : public BehaviorState {
     bool wasKeyDown = false;
     double lastKeyCheck = 0;
-
-    void Reset() override {
-        wasKeyDown = false;
-        lastKeyCheck = 0;
-    }
 };
 
 #endif

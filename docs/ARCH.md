@@ -84,10 +84,11 @@ Behaviors are **logic attached to Goose actors** — they modify goose state/app
 | `BEHAVIOR_DEF_STARTER` | Enabled by default |
 | `BEHAVIOR_DEF_GROUND` | Ground-pass rendering |
 | `BEHAVIOR_DEF_CUSTOM` | Custom cleanup/priority/renderOnGround |
+| `BEHAVIOR_DEF_WORLD` | Its things exist once on the desktop (ball, crumbs, portals, jails, work timer): cleanup runs once per switch, not per goose |
 
 **Two-pass rendering**: `RenderPass()` — ground pass before goose, overlay after.
 
-**BehaviorStateManager**: Per-goose keyed state storage (`GetOrCreate<T>(gooseId, "behaviorId")`). `RemoveForGoose(id)` called in `~Goose()` to prevent leaks.
+**BehaviorStateManager**: Per-goose keyed state storage (`GetOrCreate<T>(gooseId, "behaviorId")`). `RemoveForGoose(id)` called in `~Goose()` to prevent leaks. What belongs to the desktop is kept once, beside the geese (`GetOrCreateWorld<T>("behaviorId")`), and goes when the behavior is switched off. A thing that lies in the world is its actor: behaviors ask `ActorManager` and keep no list.
 
 ### State Machine
 
