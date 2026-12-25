@@ -109,7 +109,6 @@ Goose::Goose(int id_, const std::string &name_, int screenW, int screenH)
   randomOffset = rng_util::RandFloatRange(0.0f, 3.0f);
 
   cursorChaseEnabled = g_config.cursor.chaseEnabled;
-  cursorChaseChance = 5;
   snatchDuration = g_config.snatch.duration;
   mudEnabled = g_config.mud.enabled;
   mudChance = g_config.mud.chance;

@@ -193,6 +193,7 @@ if(APPLE)
         tests/platform/macos/test_window_lifecycle.mm
         tests/platform/macos/test_goose_rendering.mm
         tests/common/test_gui_config.mm
+        tests/common/test_linux_panel.cpp
         tests/common/test_local_llm.cpp
         tests/common/test_behavior_ai.mm
         tests/common/test_ai_helpers.mm

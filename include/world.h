@@ -69,7 +69,6 @@ struct WorldContext {
     std::deque<std::string> uiLog;
 
 #ifdef __linux__
-    GtkWidget* entryNote = nullptr;
     std::vector<GtkWidget*> overlayCanvases;
 #endif
 };

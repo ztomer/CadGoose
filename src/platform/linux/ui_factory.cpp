@@ -1,6 +1,7 @@
 #include "config_string.h"
 #include "ui_factory.h"
 #include "ui_controls.h"
+#include "ui_options.h"
 #include "config.h"
 #include <cstdio>
 #include <string>
@@ -66,6 +67,7 @@ GtkWidget* make_scale_row(const char* title, double min, double max, double step
 void PopulateConfigSection(GtkWidget* container, const char* sectionName) {
     for (auto& opt : g_configRegistry) {
         if (std::string(opt.section) != sectionName) continue;
+        if (!LinuxPanel_Shows(opt.key)) continue;
 
         if (opt.type == CFG_BOOL) {
             GtkWidget* chk = gtk_check_button_new_with_label(opt.label);

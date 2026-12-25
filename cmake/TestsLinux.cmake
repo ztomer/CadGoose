@@ -10,6 +10,7 @@ if(LINUX)
     # only what an add_executable block names).
     add_executable(CadGooseLinuxTests
         tests/common/test_config_startup.cpp
+        tests/common/test_linux_panel.cpp
         tests/common/config_link_stubs.cpp
         src/common/config.cpp
         src/common/config_migration.cpp

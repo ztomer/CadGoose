@@ -48,7 +48,6 @@ TEST(GooseForceDetail, EdgeAvoidanceWithMultiMonitor) {
     g.target = {500, 500};
     g.vel = {100, 100};
     g.state = GooseState::WANDER;
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     g.Update(0.016, 0.0, 1920, 1080, CursorState{});
@@ -73,7 +72,6 @@ TEST(GooseForceDetail, ClampToScreenWithMultiMonitor) {
     g.pos = {500, 500};
     g.target = {500, 500};
     g.state = GooseState::FETCHING;
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     g.Update(0.016, 0.0, 1920, 1080, CursorState{});
@@ -96,7 +94,6 @@ TEST(GooseBehaviorDetail, ChaseCursor_AnotherGooseGrabbing) {
     g.pos = {500, 500};
     g.target = {500, 500};
     g.chaseStartTime = 0.0;
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     CursorState c;
@@ -117,7 +114,6 @@ TEST(GooseBehaviorDetail, ChaseCursor_NoCursorPos) {
     g.pos = {500, 500};
     g.target = {500, 500};
     g.chaseStartTime = 0.0;
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     CursorState c;
@@ -137,7 +133,6 @@ TEST(GooseBehaviorDetail, ChaseCursor_Timeout) {
     g.pos = {500, 500};
     g.target = {500, 500};
     g.chaseStartTime = 0.0;
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     CursorState c;
@@ -185,7 +180,6 @@ TEST(GooseBehaviorDetail, Wander_TextOnlyFetch) {
     g.state = GooseState::WANDER;
     g.pos = {500, 500};
     g.target = {500, 500};
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
     g.memeFetchBias = 100;
     g.noteFetchBias = 100;
@@ -208,7 +202,6 @@ TEST(GooseBehaviorDetail, HandleFetchingClearsExistingHeldItem) {
     g.target = {500, 500};
     g.forceItemFetch = FetchType::TestImage;
     g.heldItem = g_assets.GetRandomMeme(1920, 1080, 0.1f);
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     g.Update(0.1, 0.0, 1920, 1080, CursorState{});
@@ -222,7 +215,6 @@ TEST(GooseBehaviorDetail, HandleFetchingTestImage) {
     g.pos = {500, 500};
     g.target = {500, 500};
     g.forceItemFetch = FetchType::TestImage;
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     g.Update(0.1, 0.0, 1920, 1080, CursorState{});
@@ -237,7 +229,6 @@ TEST(GooseBehaviorDetail, HandleReturningDiscardsNonFiniteItem) {
     g.target = {500, 500};
     g.heldItem = g_assets.GetRandomMeme(1920, 1080, 0.1f);
     g.dragRot = std::numeric_limits<float>::quiet_NaN();
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     g.Update(0.1, 0.0, 1920, 1080, CursorState{});
@@ -252,7 +243,6 @@ TEST(GooseBehaviorDetail, HandleFetchingForcedText) {
     g.target = {500, 500};
     g.forcedText = "forced text item";
     g.forceItemFetch = FetchType::Meme;
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     g.Update(0.1, 0.0, 1920, 1080, CursorState{});
@@ -271,7 +261,6 @@ TEST(GooseBehaviorDetail, HandleFetchingAiTextFromQueue) {
     g.pos = {500, 500};
     g.target = {500, 500};
     g.forceItemFetch = FetchType::Text;
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     g.Update(0.1, 0.0, 1920, 1080, CursorState{});
@@ -288,7 +277,6 @@ TEST(GooseBehaviorDetail, HandleFetchingFallbackFetch) {
     g.pos = {500, 500};
     g.target = {500, 500};
     g.forceItemFetch = static_cast<FetchType>(99);
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     g.Update(0.1, 0.0, 1920, 1080, CursorState{});
@@ -305,7 +293,6 @@ TEST(GooseBehaviorDetail, HandleReturningDropsToyItem) {
     g.pos = {500, 500};
     g.target = {500, 500};
     g.heldItem = g_assets.CreateToyItem(false);
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     g.Update(0.1, 0.0, 1920, 1080, CursorState{});
@@ -318,7 +305,6 @@ TEST(GooseBehaviorDetail, WanderHonkTrigger) {
     g.state = GooseState::WANDER;
     g.pos = {500, 500};
     g.target = {500, 500};
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     float origDivisor = g_config.honk.wanderHonkDivisor;
@@ -356,7 +342,6 @@ TEST(GooseBehaviorDetail, WanderHeistPath) {
     g.state = GooseState::WANDER;
     g.pos = {500, 500};
     g.target = {500, 500};
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
     g.memeFetchBias = 0;
     g.noteFetchBias = 0;

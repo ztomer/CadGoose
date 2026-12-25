@@ -98,7 +98,6 @@ public:
 
     // Per-goose dynamic settings
     bool cursorChaseEnabled = true;
-    int  cursorChaseChance = 5;
     float snatchDuration = 3.0f;
     bool mudEnabled = true;
     int  mudChance = 15;

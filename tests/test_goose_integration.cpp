@@ -9,7 +9,6 @@ TEST(Integration, Goose_WanderToChase) {
     g.state = GooseState::WANDER;
     g.pos = {100, 100};
     g.target = {100, 100};
-    g.cursorChaseChance = 100;
     g.attackMouseBias = 100;
 
     CursorState c;
@@ -73,7 +72,6 @@ TEST(Integration, Goose_FetchItem) {
     g.pos = {100, 100};
     g.target = {100, 100};
 
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     g.memeFetchBias = 100;

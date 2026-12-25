@@ -198,7 +198,6 @@ TEST(GooseStateMachine, FetchStartTimeSetOnForceFetch) {
     g.state = GooseState::WANDER;
     g.pos = {500, 500};
     g.target = {500, 500};
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     g.ForceFetch(FetchType::Meme, 1920, 1080, 42.0);
@@ -255,7 +254,6 @@ TEST(GooseBehaviorDetail, AvoidanceSurprisesGoose) {
     g.target = {500, 500};
     g.dir = 0;
     g.state = GooseState::WANDER;
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
     g.lastCursorPos = {0, 500};
     g.UpdateRig();
@@ -277,7 +275,6 @@ TEST(GooseBehaviorDetail, SurprisedTimeout) {
     g.target = {500, 500};
     g.dir = 0;
     g.state = GooseState::WANDER;
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
     g.isSurprised = true;
     g.surprisedTime = 0.0;
@@ -300,7 +297,6 @@ TEST(GooseBehaviorDetail, HeldItemWanderDropsOnTarget) {
     g.pos = {100, 100};
     g.target = {100, 100};
     g.heldItem = g_assets.GetRandomMeme(1920, 1080, 0.1f);
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     CursorState c;
@@ -393,7 +389,6 @@ TEST(GooseBehaviorDetail, RestingGooseHasZeroVelocity) {
     g.target = {1000, 500};
     g.vel = {100, 0};
     g.isResting = true;
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     g.Update(0.1, 0.0, 1920, 1080, CursorState{});

@@ -55,7 +55,6 @@ TEST(GooseTick, AWanderingGooseLeavesTheCursorAlone) {
 
     Goose g(512, "Wanderer", 1920, 1080);
     g.state = GooseState::WANDER;
-    g.cursorChaseChance = 0;
     g.pos = {200, 200};
     g.target = {400, 200};
 
@@ -73,7 +72,6 @@ float WalkSpeedAfterOneFrame(bool night) {
     g_config.movement.speedLerpRate = 1.0f;
     Goose g(513, "Walker", 1920, 1080);
     g.state = GooseState::WANDER;
-    g.cursorChaseChance = 0;
     g.pos = {500, 500};
     g.target = {800, 500};
     CursorState none{};

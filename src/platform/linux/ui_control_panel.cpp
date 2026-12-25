@@ -77,29 +77,16 @@ void activate_control_panel(GtkApplication* app) {
     gtk_box_append(GTK_BOX(actRow), btnNote);
     gtk_box_append(GTK_BOX(selBox), actRow);
 
-    GtkWidget* btnAtk = gtk_button_new_with_label("Force Cursor Attack");
-    g_signal_connect(btnAtk, "clicked", G_CALLBACK(cb_attack_cursor), NULL);
-    gtk_box_append(GTK_BOX(selBox), btnAtk);
-
     gtk_box_append(GTK_BOX(selBox), gtk_label_new("Individual Tendencies:"));
     gtk_box_append(GTK_BOX(selBox), make_scale_row("Attack Mouse", 0, 100, 1, 0, G_CALLBACK(cb_set_mouse_bias), &g_mouseSlider, &g_labelMouseVal, "0%"));
     gtk_box_append(GTK_BOX(selBox), make_scale_row("Fetch Notes", 0, 100, 1, 0, G_CALLBACK(cb_set_note_bias), &g_noteSlider, &g_labelNoteVal, "0%"));
     gtk_box_append(GTK_BOX(selBox), make_scale_row("Fetch Memes", 0, 100, 1, 0, G_CALLBACK(cb_set_meme_bias), &g_memeSlider, &g_labelMemeVal, "0%"));
 
     gtk_box_append(GTK_BOX(selBox), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL));
-    gtk_box_append(GTK_BOX(selBox), gtk_label_new("Individual Mud Controls:"));
-    g_chkGooseMudEnabled = gtk_check_button_new_with_label("Enable Mud for this Goose");
-    g_signal_connect(g_chkGooseMudEnabled, "toggled", G_CALLBACK(cb_goose_mud_toggle), NULL);
-    gtk_box_append(GTK_BOX(selBox), g_chkGooseMudEnabled);
-    gtk_box_append(GTK_BOX(selBox), make_scale_row("Mud Chance", 0, 100, 1, 0, G_CALLBACK(cb_goose_mud_chance), &g_sliderGooseMudChance, &g_labelGooseMudChance, "0%"));
-    gtk_box_append(GTK_BOX(selBox), make_scale_row("Mud Lifetime", 5, 120, 1, 0, G_CALLBACK(cb_goose_mud_life), &g_sliderGooseMudLife, &g_labelGooseMudLife, "0s"));
-
-    gtk_box_append(GTK_BOX(selBox), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL));
     gtk_box_append(GTK_BOX(selBox), gtk_label_new("Individual Cursor Controls:"));
     g_chkGooseCursorEnabled = gtk_check_button_new_with_label("Enable Cursor Chase for this Goose");
     g_signal_connect(g_chkGooseCursorEnabled, "toggled", G_CALLBACK(cb_goose_cursor_toggle), NULL);
     gtk_box_append(GTK_BOX(selBox), g_chkGooseCursorEnabled);
-    gtk_box_append(GTK_BOX(selBox), make_scale_row("Base Chance", 0, 100, 1, 0, G_CALLBACK(cb_goose_cursor_chance), &g_sliderGooseCursorChance, &g_labelGooseCursorChance, "0%"));
     gtk_box_append(GTK_BOX(selBox), make_scale_row("Snatch Duration", 0.5, 15, 0.5, 0, G_CALLBACK(cb_goose_snatch_dur), &g_sliderGooseSnatchDur, &g_labelGooseSnatchDur, "0s"));
 
     GtkWidget* perRow = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
@@ -149,14 +136,6 @@ void activate_control_panel(GtkApplication* app) {
     GtkWidget* curBox = nullptr;
     gtk_box_append(GTK_BOX(globalInner), make_section("Cursor", &curBox));
     PopulateConfigSection(curBox, "Cursor");
-
-    GtkWidget* aiBox = nullptr;
-    gtk_box_append(GTK_BOX(globalInner), make_section("AI Settings", &aiBox));
-    PopulateConfigSection(aiBox, "AI");
-
-    GtkWidget* colorBox = nullptr;
-    gtk_box_append(GTK_BOX(globalInner), make_section("Colors", &colorBox));
-    PopulateConfigSection(colorBox, "Colors");
 
     gtk_notebook_append_page(GTK_NOTEBOOK(notebook), scrollGlobal, gtk_label_new("Global"));
 

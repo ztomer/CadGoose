@@ -90,7 +90,6 @@ TEST(GoosePhysics, SeekForceSettlesAtArrival) {
     g.target = {1900, 100};
     g.currentSpeed = 480.0f;
     g.vel = {0, 0};
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     CursorState c;
@@ -110,7 +109,6 @@ TEST(GoosePhysics, SeekTargetAtCurrentPos) {
     g.target = {535, 500};
     g.currentSpeed = 180.0f;
     g.vel = {0, 0};
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     CursorState c;
@@ -368,7 +366,7 @@ TEST(FeetStability, SolveFeetNanGuardRecovers) {
 
 // ── Oracle: isTargetReached edge cases ──
 // These test the reach-detection used in UpdateBehaviors independently of the
-// full Update() loop, so we set cursorChaseChance=0 and attackMouseBias=0 to
+// full Update() loop, so we set attackMouseBias=0 to
 // avoid the wander-path triggering other state transitions.
 
 TEST(GooseBehavior, TargetReachedWhenAtTarget) {
@@ -455,7 +453,6 @@ TEST(GoosePhysics, ClampToScreenTinyScreen) {
     g.state = GooseState::WANDER;
     g.vel = {-200, 0};
     g.currentSpeed = 200.0f;
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     for (int i = 0; i < 120; i++) {
@@ -481,7 +478,6 @@ TEST(GoosePhysics, ClampToScreenFetchStateExpandsBounds) {
     g.target = {-300, 500};
     g.vel = {-200, 0};
     g.currentSpeed = 200.0f;
-    g.cursorChaseChance = 0;
     g.attackMouseBias = 0;
 
     CursorState c;

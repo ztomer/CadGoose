@@ -114,7 +114,6 @@ TEST(GooseStateMachine, WanderToChaseToSnatchCycle) {
     g.pos = {500, 500};
     g.target = {500, 500};
     g.state = GooseState::WANDER;
-    g.cursorChaseChance = 100;
 
     CursorState c;
     c.caps = CAP_GET_POS | CAP_MOVE_ABS;
@@ -167,8 +166,6 @@ TEST(MultiGoose, SeparationForcePushesApart) {
     Vector2 pos1before = g1.pos;
     Vector2 pos2before = g2.pos;
 
-    g1.cursorChaseChance = 0;
-    g2.cursorChaseChance = 0;
     g1.attackMouseBias = 0;
     g2.attackMouseBias = 0;
     g1.target = {1000, 1000};
