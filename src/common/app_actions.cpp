@@ -212,10 +212,8 @@ static bool SetMcpConfigBool(const std::string& key, const std::string& value) {
         {"behaviors.control.drag", &g_config.behaviors.control.drag},
         {"behaviors.info.nametag", &g_config.behaviors.info.nametag},
         {"behaviors.info.presence", &g_config.behaviors.info.presence},
-        {"behaviors.info.configGUI", &g_config.behaviors.info.configGUI},
         {"behaviors.info.visible", &g_config.behaviors.info.visible},
         {"behaviors.systems.health", &g_config.behaviors.systems.health},
-        {"behaviors.systems.ai", &g_config.behaviors.systems.ai},
         {"behaviors.systems.pomodoro", &g_config.behaviors.systems.pomodoro},
     };
     auto it = boolFields.find(key);

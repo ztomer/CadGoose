@@ -80,7 +80,6 @@ TEST_F(MCPConfigReads, MCPResources_ReadInfo) {
         "\"params\":{\"uri\":\"config://behaviors/info\"}}");
     EXPECT_NE(resp.find("nametag"), std::string::npos);
     EXPECT_NE(resp.find("presence"), std::string::npos);
-    EXPECT_NE(resp.find("configGUI"), std::string::npos);
     EXPECT_EQ(resp.find("health"), std::string::npos);
 }
 
@@ -89,7 +88,6 @@ TEST_F(MCPConfigReads, MCPResources_ReadSystems) {
         "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"resources/read\","
         "\"params\":{\"uri\":\"config://behaviors/systems\"}}");
     EXPECT_NE(resp.find("health"), std::string::npos);
-    EXPECT_NE(resp.find("ai"), std::string::npos);
     EXPECT_NE(resp.find("pomodoro"), std::string::npos);
     EXPECT_EQ(resp.find("ball"), std::string::npos);
 }

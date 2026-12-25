@@ -49,10 +49,8 @@ static const std::vector<std::pair<const char*, bool*>> kAllToggleKeys = {
     {"drag_enabled",                   &g_config.behaviors.control.drag},
     {"nametag_enabled",                &g_config.behaviors.info.nametag},
     {"presence_enabled",               &g_config.behaviors.info.presence},
-    {"config_gui_enabled",             &g_config.behaviors.info.configGUI},
     {"visible_enabled",                &g_config.behaviors.info.visible},
     {"health_enabled",                 &g_config.behaviors.systems.health},
-    {"ai_enabled",                     &g_config.behaviors.systems.ai},
     {"pomodoro_enabled",               &g_config.behaviors.systems.pomodoro},
 };
 
@@ -132,8 +130,8 @@ TEST(GUIConfigTest, AllGUIVisibleKeysAreUnique) {
 TEST(GUIConfigTest, ToggleCount) {
     EXPECT_EQ(kGUIVisibleToggleKeys.size(), 18)
         << "Should be exactly 18 GUI-visible toggle keys";
-    EXPECT_EQ(kAllToggleKeys.size(), 22)
-        << "Should be exactly 22 total toggle keys (18 visible + 4 hidden: presence, configGUI, visible, ai)";
+    EXPECT_EQ(kAllToggleKeys.size(), 20)
+        << "Should be exactly 20 total toggle keys (18 visible + 2 hidden: presence, visible)";
 }
 
 TEST(GUIConfigTest, ReadWriteRoundTrip) {
@@ -169,10 +167,8 @@ TEST(GUIConfigTest, DefaultValues) {
     EXPECT_FALSE(g_config.behaviors.control.drag);
     EXPECT_FALSE(g_config.behaviors.info.nametag);
     EXPECT_FALSE(g_config.behaviors.info.presence);
-    EXPECT_FALSE(g_config.behaviors.info.configGUI);
     EXPECT_TRUE(g_config.behaviors.info.visible);  // visible defaults to true
     EXPECT_FALSE(g_config.behaviors.systems.health);
-    EXPECT_FALSE(g_config.behaviors.systems.ai);
     EXPECT_FALSE(g_config.behaviors.systems.pomodoro);
 }
 

@@ -277,12 +277,6 @@ void s_setBoolValue(const std::string& key, bool value) {
     [self.window close];
 }
 
-- (void)reloadConfig:(id)sender {
-    Config_Init();
-    [self loadBehaviorItems];
-    [self loadPlayItems];
-}
-
 - (void)prepareForDisplay {
     // Reset to Behaviors tab on every window open to avoid stale layer state
     // in Appearance/AI views (wantsLayer=YES subviews) causing mutex re-lock

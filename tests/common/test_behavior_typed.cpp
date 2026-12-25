@@ -21,20 +21,17 @@ TEST(PortalState, DefaultValues) {
     PortalState state;
     EXPECT_FALSE(state.portalA.active);
     EXPECT_FALSE(state.portalB.active);
-    EXPECT_TRUE(state.portalsEnabled);
 }
 
 TEST(PortalState, Reset) {
     PortalState state;
     state.portalA = {100.0f, 200.0f, true, 1};
     state.portalB = {500.0f, 600.0f, true, 2};
-    state.portalsEnabled = false;
 
     state.Reset();
 
     EXPECT_FALSE(state.portalA.active);
     EXPECT_FALSE(state.portalB.active);
-    EXPECT_TRUE(state.portalsEnabled);
 }
 
 TEST(PortalState, TeleportCollision) {

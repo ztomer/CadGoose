@@ -29,9 +29,7 @@ TEST(BehaviorToggles, AllBehaviorTogglesDirectAccess) {
     EXPECT_FALSE(g_config.behaviors.control.drag);
     EXPECT_FALSE(g_config.behaviors.info.nametag);
     EXPECT_FALSE(g_config.behaviors.info.presence);
-    EXPECT_FALSE(g_config.behaviors.info.configGUI);
     EXPECT_FALSE(g_config.behaviors.systems.health);
-    EXPECT_FALSE(g_config.behaviors.systems.ai);
     EXPECT_FALSE(g_config.behaviors.systems.pomodoro);
     EXPECT_FALSE(g_config.behaviors.fun.interactiveDrops);
     EXPECT_TRUE(g_config.behaviors.fun.avoidance);
@@ -42,10 +40,6 @@ TEST(BehaviorToggles, AllBehaviorTogglesDirectAccess) {
     g_config.behaviors.fun.ball = true;
     EXPECT_TRUE(g_config.behaviors.fun.ball);
     g_config.behaviors.fun.ball = false;
-
-    g_config.behaviors.systems.ai = true;
-    EXPECT_TRUE(g_config.behaviors.systems.ai);
-    g_config.behaviors.systems.ai = false;
 
     g_config.behaviors.fun.toysEnabled = false;
     EXPECT_FALSE(g_config.behaviors.fun.toysEnabled);
@@ -62,8 +56,8 @@ TEST(BehaviorToggles, AllRegisteredInRegistry) {
         "toys_enabled",
         "honcker_enabled", "jail_enabled", "portals_enabled",
         "drag_enabled",
-        "nametag_enabled", "presence_enabled", "config_gui_enabled",
-        "health_enabled", "ai_enabled", "pomodoro_enabled"
+        "nametag_enabled", "presence_enabled",
+        "health_enabled", "pomodoro_enabled"
     };
     for (const char* key : keys) {
         const ConfigOption* opt = Config_FindOptionByKey(key);

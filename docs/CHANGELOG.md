@@ -4,6 +4,9 @@
 
 - **Boredom Sigh is gone (CG.BOREDOMSTARTS).** The switch promised a goose that sighs and lies down after ten idle minutes. A goose on its feet is never idle for that long: it only ever happened to one asleep in its bed, and since the sleeping goose starts nothing, never. The switch, the `boredom_enabled` setting, its row for MCP and the status "Lying Down" went with it. A settings file that still names it loads as before and loses no other value.
 - **Fourteen sliders of the Preferences window are gone (CG.BOREDOMSTARTS).** Ball Size, Max Crumbs, Hat Size, Hue Speed, Spin Speed, Max Anger, Honk Cooldown, Jail Size, Portal Width, Drag Radius, the nametag's Font Size, the health bar's Opacity and the timer's Work and Break minutes moved and changed nothing: each named a setting that does not exist, so the value went nowhere and was never saved. The behaviors, their hotkeys and the geese's names stay. A test now works every control of that pane and asks that something changed.
+- **Nine settings nothing read are gone (CG.BOREDOMSTARTS).** `ai_enabled` (the chat opens from the menu and never asked it; `enable ai` answered "ok" and did nothing), `config_gui_enabled`, `failsafe_hotkey`, `interactive_drops_puddle_lifetime`, the four Movement numbers `friction`, `max_speed`, `move_distance_threshold` and `run_speed_multiplier`, and `custom_port`. An older settings file that names them loads as before.
+- **The AI tab shows only the fields its provider uses.** The Custom provider's address is its endpoint, so its Port field, which changed nothing, is hidden; and a window opened with Ollama chosen no longer shows the Custom provider's endpoint and model name, which Ollama never read.
+- `docs/MCP.md` no longer names a `banish_hotkey`: there is none. Seven window and menu handlers that no button or menu item called are gone.
 
 ## December 25, 2026 — The goose's status, boredom, ball and portals
 

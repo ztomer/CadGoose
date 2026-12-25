@@ -34,8 +34,6 @@ void Config_InitRegistry() {
         &g_config.general.lightThemeRole, OnConfigChange));
     g_configRegistry.push_back(CONFIG_STRING("General", "dark_theme_role", "Dark Theme Role",
         &g_config.general.darkThemeRole, OnConfigChange));
-    g_configRegistry.push_back(CONFIG_STRING("General", "failsafe_hotkey", "Failsafe Hotkey",
-        &g_config.general.failsafeHotkey, OnConfigChange));
 
     // === Screen ===
     g_configRegistry.push_back(CONFIG_INT("Screen", "default_width", "Default Width",
@@ -72,14 +70,6 @@ void Config_InitRegistry() {
         &g_config.movement.baseRunSpeed, 0.0f, 1000.0f, 0.1f, OnConfigChange));
     g_configRegistry.push_back(CONFIG_FLOAT("Movement", "max_force", "Max Force",
         &g_config.movement.maxForce, 0.0f, 1000.0f, 0.1f, OnConfigChange));
-    g_configRegistry.push_back(CONFIG_FLOAT("Movement", "move_distance_threshold", "Move Distance Threshold",
-        &g_config.movement.moveDistanceThreshold, 0.0f, 1000.0f, 0.1f, OnConfigChange));
-    g_configRegistry.push_back(CONFIG_FLOAT("Movement", "friction", "Friction",
-        &g_config.movement.friction, 0.0f, 1000.0f, 0.1f, OnConfigChange));
-    g_configRegistry.push_back(CONFIG_FLOAT("Movement", "max_speed", "Max Speed",
-        &g_config.movement.maxSpeed, 0.0f, 1000.0f, 0.1f, OnConfigChange));
-    g_configRegistry.push_back(CONFIG_FLOAT("Movement", "run_speed_multiplier", "Run Speed Multiplier",
-        &g_config.movement.runSpeedMultiplier, 0.0f, 10.0f, 0.1f, OnConfigChange));
     g_configRegistry.push_back(CONFIG_FLOAT("Movement", "init_direction_max", "Init Direction Max",
         &g_config.movement.initDirectionMax, 0.0f, 360.0f, 1.0f, OnConfigChange));
     g_configRegistry.push_back(CONFIG_FLOAT("Movement", "speed_lerp_rate", "Speed Lerp Rate",

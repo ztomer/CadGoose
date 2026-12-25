@@ -38,14 +38,10 @@ void RegisterBehaviors(std::vector<ConfigOption>& r) {
         &g_config.behaviors.info.nametag, OnConfigChange));
     r.push_back(CONFIG_BOOL("Behavior", "presence_enabled", "Presence Enabled",
         &g_config.behaviors.info.presence, OnConfigChange));
-    r.push_back(CONFIG_BOOL("Behavior", "config_gui_enabled", "Config GUI Enabled",
-        &g_config.behaviors.info.configGUI, OnConfigChange));
     r.push_back(CONFIG_BOOL("Behavior", "visible_enabled", "Visible Enabled",
         &g_config.behaviors.info.visible, OnConfigChange));
     r.push_back(CONFIG_BOOL("Behavior", "health_enabled", "Health Enabled",
         &g_config.behaviors.systems.health, OnConfigChange));
-    r.push_back(CONFIG_BOOL("Behavior", "ai_enabled", "AI Enabled",
-        &g_config.behaviors.systems.ai, OnConfigChange));
     r.push_back(CONFIG_BOOL("Behavior", "pomodoro_enabled", "Pomodoro Enabled",
         &g_config.behaviors.systems.pomodoro, OnConfigChange));
     // Behavior hotkey strings
@@ -63,8 +59,6 @@ void RegisterBehaviors(std::vector<ConfigOption>& r) {
         &g_config.portal.hotkey0, OnConfigChange));
     r.push_back(CONFIG_STRING("Behavior", "breadcrumbs_hotkey", "Breadcrumbs Hotkey",
         &g_config.behaviors.breadCrumbs.hotkey, OnConfigChange));
-    r.push_back(CONFIG_FLOAT("Behavior", "interactive_drops_puddle_lifetime", "Puddle Lifetime",
-        &g_config.behaviors.interactiveDrops.puddleLifetime, 5.0f, 120.0f, 0.5f, OnConfigChange));
     r.push_back(CONFIG_FLOAT("Behavior", "interactive_drops_flower_grow_time", "Flower Grow Time",
         &g_config.behaviors.interactiveDrops.flowerGrowTime, 1.0f, 60.0f, 0.5f, OnConfigChange));
     r.push_back(CONFIG_FLOAT("Behavior", "interactive_drops_drop_interval", "Interactive Drop Interval",

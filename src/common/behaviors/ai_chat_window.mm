@@ -44,7 +44,6 @@ static NSString* s_applyStalinMode(NSString* response, NSString* gooseName) {
 
 #pragma mark - AIHTTPClient
 
-#import "ai_chat_window_internal.h"
 
 @interface AIHTTPClient : NSObject
 @property (nonatomic, strong) NSMutableArray* history;
@@ -258,10 +257,6 @@ static constexpr float kChatFontSize = 13.0f;
     NSString* message = self.inputField.stringValue;
     if (message.length == 0) return;
 
-    // Update awaiting state
-    auto* aiState = BehaviorStateManager::Instance().GetOrCreate<AIState>(0, "ai");
-    aiState->awaitingResponse = true;
-
     NSString* chatText = self.chatView.string;
     chatText = [chatText stringByAppendingFormat:@"You: %@\n", message];
     self.chatView.string = chatText;
@@ -275,8 +270,6 @@ static constexpr float kChatFontSize = 13.0f;
         dispatch_async(dispatch_get_main_queue(), ^{
             AIChatWindowController* strong = weakSelf;
             if (!strong) return;
-            auto* s = BehaviorStateManager::Instance().GetOrCreate<AIState>(0, "ai");
-            s->awaitingResponse = false;
             std::string cmdResponse;
             std::string msgStr([message UTF8String]);
             const AIChatOutcome outcome{.hasText = response.length > 0, .failed = error != nil};

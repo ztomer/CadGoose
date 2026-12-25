@@ -93,7 +93,6 @@ struct Config {
     int providerType = 0; // ProviderType enum (stored as int for config registry)
     int osaurusPort = 1337;
     int ollamaPort = 11434;
-    int customPort = 1337;
     ConfigString osaurusModel{"foundation"};
     ConfigString ollamaModel{"llama3"};
     ConfigString customEndpoint{"http://localhost:1337/v1/chat/completions"};

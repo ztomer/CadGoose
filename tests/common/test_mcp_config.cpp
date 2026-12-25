@@ -30,10 +30,8 @@ protected:
         savedDrag = g_config.behaviors.control.drag;
         savedNametag = g_config.behaviors.info.nametag;
         savedPresence = g_config.behaviors.info.presence;
-        savedConfigGUI = g_config.behaviors.info.configGUI;
         savedVisible = g_config.behaviors.info.visible;
         savedHealth = g_config.behaviors.systems.health;
-        savedAi = g_config.behaviors.systems.ai;
         savedPomodoro = g_config.behaviors.systems.pomodoro;
         savedHonkerHotkey = ConfigString_Get(g_config.behaviors.honcker.hotkey);
         savedJailHotkeyO = ConfigString_Get(g_config.behaviors.jail.hotkeyO);
@@ -59,10 +57,8 @@ protected:
         g_config.behaviors.control.drag = savedDrag;
         g_config.behaviors.info.nametag = savedNametag;
         g_config.behaviors.info.presence = savedPresence;
-        g_config.behaviors.info.configGUI = savedConfigGUI;
         g_config.behaviors.info.visible = savedVisible;
         g_config.behaviors.systems.health = savedHealth;
-        g_config.behaviors.systems.ai = savedAi;
         g_config.behaviors.systems.pomodoro = savedPomodoro;
         ConfigString_Set(g_config.behaviors.honcker.hotkey, savedHonkerHotkey);
         ConfigString_Set(g_config.behaviors.jail.hotkeyO, savedJailHotkeyO);
@@ -77,8 +73,8 @@ private:
     bool savedBall, savedBreadcrumbs, savedHats, savedRainbow, savedAcid, savedAnger;
     bool savedAutumnLeaves;
     bool savedHoncker, savedJail, savedPortals, savedDrag;
-    bool savedNametag, savedPresence, savedConfigGUI, savedVisible;
-    bool savedHealth, savedAi, savedPomodoro;
+    bool savedNametag, savedPresence, savedVisible;
+    bool savedHealth, savedPomodoro;
     std::string savedHonkerHotkey, savedJailHotkeyO, savedJailHotkeyP;
     std::string savedPortalHotkey1, savedPortalHotkey2;
     std::string savedPortalHotkey0, savedBreadcrumbsHotkey;
@@ -120,10 +116,8 @@ TEST_F(MCPConfigTest, SetConfigAllBoolsRoundTrip) {
         {"behaviors.control.drag", &g_config.behaviors.control.drag},
         {"behaviors.info.nametag", &g_config.behaviors.info.nametag},
         {"behaviors.info.presence", &g_config.behaviors.info.presence},
-        {"behaviors.info.configGUI", &g_config.behaviors.info.configGUI},
         {"behaviors.info.visible", &g_config.behaviors.info.visible},
         {"behaviors.systems.health", &g_config.behaviors.systems.health},
-        {"behaviors.systems.ai", &g_config.behaviors.systems.ai},
         {"behaviors.systems.pomodoro", &g_config.behaviors.systems.pomodoro},
     };
     for (auto& f : fields) {

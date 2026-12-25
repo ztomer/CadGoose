@@ -7,8 +7,6 @@ void RegisterAI(std::vector<ConfigOption>& r) {
         &g_config.ai.osaurusPort, 0, 65535, OnConfigChange));
     r.push_back(CONFIG_INT("AI", "ollama_port", "Ollama Port",
         &g_config.ai.ollamaPort, 0, 65535, OnConfigChange));
-    r.push_back(CONFIG_INT("AI", "custom_port", "Custom Port",
-        &g_config.ai.customPort, 0, 65535, OnConfigChange));
     r.push_back(CONFIG_STRING("AI", "osaurus_model", "Osaurus Model",
         &g_config.ai.osaurusModel, OnConfigChange));
     r.push_back(CONFIG_STRING("AI", "ollama_model", "Ollama Model",

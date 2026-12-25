@@ -121,6 +121,15 @@ TEST_F(ConfigSchemaTest, MigrationOfCurrentVersionIsIdentity) {
 struct RetiredKey { const char* section; const char* key; };
 static const RetiredKey kRetiredKeys[] = {
     {"Behavior", "boredom_enabled"},
+    {"Behavior", "ai_enabled"},
+    {"Behavior", "config_gui_enabled"},
+    {"Behavior", "interactive_drops_puddle_lifetime"},
+    {"AI", "custom_port"},
+    {"General", "failsafe_hotkey"},
+    {"Movement", "friction"},
+    {"Movement", "max_speed"},
+    {"Movement", "move_distance_threshold"},
+    {"Movement", "run_speed_multiplier"},
 };
 
 TEST_F(ConfigSchemaTest, RetiredKeysLoadQuietlyAndLoseNothing) {
@@ -151,7 +160,7 @@ TEST_F(ConfigSchemaTest, RetiredKeysLoadQuietlyAndLoseNothing) {
     Config_SaveAll();
     for (const auto& retired : kRetiredKeys) {
         EXPECT_EQ(Config_FindOptionByKey(retired.key), nullptr) << retired.key;
-        EXPECT_EQ(ReadConfig().find(retired.key), std::string::npos) << retired.key;
+        EXPECT_EQ(ReadConfig().find("\n" + std::string(retired.key) + " = "), std::string::npos) << retired.key;
     }
     for (const auto& [opt, value] : saved) *static_cast<bool*>(opt->ptr) = value;
 }

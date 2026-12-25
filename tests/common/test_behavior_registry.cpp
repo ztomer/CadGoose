@@ -21,7 +21,7 @@ TEST(BehaviorRegistry, AllBehaviorsRegistered) {
     auto& registry = BehaviorRegistry::Instance();
     size_t count = registry.GetBehaviorCount();
     fprintf(stderr, "[INFO] Registered %zu behaviors\n", count);
-    EXPECT_EQ(count, 18) << "Expected 18 behaviors to be registered";
+    EXPECT_EQ(count, 17) << "Expected 17 behaviors to be registered";
 
     auto* acid = registry.Get("acid");
     EXPECT_NE(acid, nullptr) << "acid should be registered";
@@ -64,9 +64,6 @@ TEST(BehaviorRegistry, AllBehaviorsRegistered) {
 
     auto* rainbow = registry.Get("rainbow");
     EXPECT_NE(rainbow, nullptr) << "rainbow should be registered";
-
-    auto* ai = registry.Get("ai");
-    EXPECT_NE(ai, nullptr) << "ai should be registered";
 
     auto* toys = registry.Get("toys");
     EXPECT_NE(toys, nullptr) << "toys should be registered";
@@ -216,7 +213,6 @@ TEST(BehaviorToggle, ConfigPtrMap) {
         {"portal",   &g_config.behaviors.control.portals},
         {"presence", &g_config.behaviors.info.presence},
         {"rainbow",  &g_config.behaviors.fun.rainbow},
-        {"ai",       &g_config.behaviors.systems.ai},
         {"toys",     &g_config.behaviors.fun.toysEnabled},
         {"interactive_drops", &g_config.behaviors.fun.interactiveDrops},
         {"peeking",  &g_config.behaviors.fun.peeking},

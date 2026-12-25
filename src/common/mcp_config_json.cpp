@@ -47,14 +47,12 @@ static std::string GroupJson(const std::string& group) {
     if (group == "info") {
         return SerializeBoolGroup({
             {"nametag", &g_config.behaviors.info.nametag},
-            {"presence", &g_config.behaviors.info.presence},
-            {"configGUI", &g_config.behaviors.info.configGUI}
+            {"presence", &g_config.behaviors.info.presence}
         });
     }
     if (group == "systems") {
         return SerializeBoolGroup({
             {"health", &g_config.behaviors.systems.health},
-            {"ai", &g_config.behaviors.systems.ai},
             {"pomodoro", &g_config.behaviors.systems.pomodoro}
         });
     }

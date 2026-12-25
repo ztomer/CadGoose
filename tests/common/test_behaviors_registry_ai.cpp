@@ -28,7 +28,7 @@ static void ResetBehaviorState() {
 TEST(BehaviorRegistry, ComprehensiveCount) {
     auto& registry = BehaviorRegistry::Instance();
     size_t count = registry.GetBehaviorCount();
-    EXPECT_GE(count, 18);
+    EXPECT_GE(count, 17);
 }
 
 TEST(BehaviorRegistry, BehaviorIds) {

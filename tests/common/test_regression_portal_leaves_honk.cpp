@@ -39,13 +39,10 @@ TEST(PortalCleanup, StateResetOnDisable) {
     ASSERT_NE(state, nullptr);
     state->portalA.active = true;
     state->portalB.active = true;
-    state->portalsEnabled = true;
 
     // Toggle the config off and apply state transition
     g_config.behaviors.control.portals = false;
 
-    // After the cleanup function runs, portalsEnabled should reflect the config
-    // (the cleanup doesn't change portalsEnabled — that comes from config)
     EXPECT_FALSE(g_config.behaviors.control.portals);
 }
 

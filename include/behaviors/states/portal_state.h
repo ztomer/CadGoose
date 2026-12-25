@@ -13,13 +13,11 @@ struct PortalState : public BehaviorState {
     };
     Portal portalA;
     Portal portalB;
-    bool portalsEnabled = true;
     bool justTeleported = false;
 
     void Reset() override {
         portalA.active = false;
         portalB.active = false;
-        portalsEnabled = true;
         justTeleported = false;
     }
 };

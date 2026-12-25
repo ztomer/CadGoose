@@ -26,7 +26,6 @@ extern "C" void AI_RefreshModelDisplay();
          case 0: return 0;
          case 1: return g_config.ai.osaurusPort;
          case 2: return g_config.ai.ollamaPort;
-         case 3: return g_config.ai.customPort;
          default: return 0;
      }
  }
@@ -36,7 +35,6 @@ extern "C" void AI_RefreshModelDisplay();
          case 0: break;
          case 1: g_config.ai.osaurusPort = port; break;
          case 2: g_config.ai.ollamaPort = port; break;
-         case 3: g_config.ai.customPort = port; break;
      }
  }
 
@@ -314,6 +312,7 @@ extern "C" void AI_RefreshModelDisplay();
 
     y -= kPostToggleYGap;
 
+    [self updateCustomVisibility];
     [self performSelector:@selector(refreshModels:) withObject:_refreshBtn afterDelay:kModelRefreshDelay];
 }
 
@@ -323,8 +322,9 @@ extern "C" void AI_RefreshModelDisplay();
     BOOL isOsaurus = (prov == 1);
     BOOL isOllama = (prov == 2);
     BOOL isCustom = (prov == 3);
-    _portLabel.hidden = isFoundation;
-    _portField.hidden = isFoundation;
+    // A custom provider's address is its endpoint, port and all.
+    _portLabel.hidden = !(isOsaurus || isOllama);
+    _portField.hidden = !(isOsaurus || isOllama);
     _modelLabel.hidden = !(isOsaurus || isOllama);
     _modelPopup.hidden = !(isOsaurus || isOllama);
     _endpointField.hidden = !isCustom;

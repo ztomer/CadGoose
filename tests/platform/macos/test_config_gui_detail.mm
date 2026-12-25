@@ -93,4 +93,24 @@ TEST_F(DetailPane, EveryControlChangesSomething) {
     }
 }
 
+// Which of the AI tab's address fields the person sees, per provider. A field its
+// provider does not read would change nothing (CG.BOREDOMSTARTS).
+TEST(AITab, ShowsOnlyTheFieldsTheProviderReads) {
+    @autoreleasepool {
+        const Config::AIConfig saved = g_config.ai;
+        for (int provider = Config::kProviderFoundation; provider <= Config::kProviderCustom; ++provider) {
+            g_config.ai.providerType = provider;
+            auto* tab = [[AITabView alloc] initWithFrame:NSMakeRect(0, 0, 627, 476)];
+            const bool local = provider == Config::kProviderOsaurus || provider == Config::kProviderOllama;
+            const bool custom = provider == Config::kProviderCustom;
+            EXPECT_EQ(!tab.portField.hidden, local) << "port, provider " << provider;
+            EXPECT_EQ(!tab.modelPopup.hidden, local) << "model list, provider " << provider;
+            EXPECT_EQ(!tab.endpointField.hidden, custom) << "endpoint, provider " << provider;
+            EXPECT_EQ(!tab.customModelField.hidden, custom) << "model name, provider " << provider;
+            [NSObject cancelPreviousPerformRequestsWithTarget:tab];
+        }
+        g_config.ai = saved;
+    }
+}
+
 }  // namespace

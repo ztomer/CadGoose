@@ -56,10 +56,6 @@ sections:
         type: string
         key: dark_theme_role
         label: "Dark Theme Role"
-      - name: failsafeHotkey
-        type: string
-        key: failsafe_hotkey
-        label: "Failsafe Hotkey"
 
   Screen:
     fields:
@@ -154,34 +150,6 @@ sections:
         label: "Max Force"
         min: 0.0
         max: 1000.0
-        step: 0.1
-      - name: moveDistanceThreshold
-        type: float
-        key: move_distance_threshold
-        label: "Move Distance Threshold"
-        min: 0.0
-        max: 1000.0
-        step: 0.1
-      - name: friction
-        type: float
-        key: friction
-        label: "Friction"
-        min: 0.0
-        max: 1000.0
-        step: 0.1
-      - name: maxSpeed
-        type: float
-        key: max_speed
-        label: "Max Speed"
-        min: 0.0
-        max: 1000.0
-        step: 0.1
-      - name: runSpeedMultiplier
-        type: float
-        key: run_speed_multiplier
-        label: "Run Speed Multiplier"
-        min: 0.0
-        max: 10.0
         step: 0.1
       - name: initDirectionMax
         type: float

@@ -23,7 +23,6 @@ protected:
         savedJail = g_config.behaviors.control.jail;
         savedNametag = g_config.behaviors.info.nametag;
         savedHealth = g_config.behaviors.systems.health;
-        savedAi = g_config.behaviors.systems.ai;
         savedPomodoro = g_config.behaviors.systems.pomodoro;
     }
     void TearDown() override {
@@ -36,12 +35,11 @@ protected:
         g_config.behaviors.control.jail = savedJail;
         g_config.behaviors.info.nametag = savedNametag;
         g_config.behaviors.systems.health = savedHealth;
-        g_config.behaviors.systems.ai = savedAi;
         g_config.behaviors.systems.pomodoro = savedPomodoro;
     }
 private:
     bool savedBall, savedHoncker, savedHats, savedRainbow, savedAcid;
-    bool savedBreadcrumbs, savedJail, savedNametag, savedHealth, savedAi, savedPomodoro;
+    bool savedBreadcrumbs, savedJail, savedNametag, savedHealth, savedPomodoro;
 };
 
 // --- Error path tests (MCP_CallTool failure branches in ai_mcp_bridge.cpp) ---

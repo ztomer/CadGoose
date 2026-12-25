@@ -29,7 +29,6 @@ struct GeneralConfig {
   int appearanceMode = APPEARANCE_SYSTEM;
   ConfigString lightThemeRole{"Default"};
   ConfigString darkThemeRole{"Canadian"};
-  ConfigString failsafeHotkey{"cmd+shift+escape"};
   std::string itemDragLogPath = "";
 };
 
@@ -51,10 +50,6 @@ struct MovementConfig {
   float baseWalkSpeed = 180.0f;
   float baseRunSpeed = 480.0f;
   float maxForce = 1000.0f;
-  float moveDistanceThreshold = 1.0f;
-  float friction = 0.85f;
-  float maxSpeed = 600.0f;
-  float runSpeedMultiplier = 1.25f;
   float initDirectionMax = 360.0f;
   float speedLerpRate = 0.05f;
   float arrivalRadius = 50.0f;
@@ -322,13 +317,11 @@ struct BehaviorConfig {
   struct Info {
     bool nametag = false;
     bool presence = false;
-    bool configGUI = false;
     bool visible = true;  // goose window visibility
   } info;
 
   struct Systems {
     bool health = false;
-    bool ai = false;
     bool pomodoro = false;
   } systems;
 
@@ -372,7 +365,6 @@ struct BehaviorConfig {
   struct BreadCrumbsConfig { int maxCrumbs = 50; float lifetime = 10.0f; float spawnDist = 15.0f; float size = 5.0f; ConfigString hotkey{"right shift"}; } breadCrumbs;
   struct HatsConfig { std::string path; float sizeX = 32.0f; float sizeY = 24.0f; float offsetX = 0.0f; float offsetY = -15.0f; } hats;
   struct InteractiveDropsConfig {
-    float puddleLifetime = 30.0f;
     float flowerGrowTime = 10.0f;
     float dropInterval = 120.0f;
   } interactiveDrops;

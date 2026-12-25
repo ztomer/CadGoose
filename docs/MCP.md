@@ -69,7 +69,7 @@ client asking for something the server does not know yet gets the latest.
 
 ---
 
-## Config Keys (22 toggles)
+## Config Keys (20 toggles)
 
 Use with `get_config`/`set_config`:
 
@@ -92,15 +92,13 @@ Use with `get_config`/`set_config`:
 | `drag_enabled` | false | Click-and-drag goose |
 | `nametag_enabled` | false | Name label above goose |
 | `presence_enabled` | false | Menu bar presence |
-| `config_gui_enabled` | false | Preferences window |
 | `visible_enabled` | true | Goose visible on screen |
 | `health_enabled` | false | Health bar system |
-| `ai_enabled` | false | AI chat |
 | `pomodoro_enabled` | false | Work/rest timer |
 
 ---
 
-## Hotkey Fields (8)
+## Hotkey Fields (7)
 
 Use with `set_hotkey`:
 
@@ -109,7 +107,6 @@ Use with `set_hotkey`:
 | `honcker_hotkey` | `f` | Honk |
 | `jail_hotkey_o` | `o` | Save jail position |
 | `jail_hotkey_p` | `p` | Trap goose in jail |
-| `banish_hotkey` | `b` | Banish goose |
 | `portal_hotkey_0` | `right shift` | Portal modifier |
 | `portal_hotkey_1` | `1` | Portal 1 |
 | `portal_hotkey_2` | `2` | Portal 2 |
@@ -254,7 +251,7 @@ is stored in chat history and displayed to the user.
                                                        ↓
 ┌─────────────────┐                            ┌──────────────┐
 │  AI Chat Window  │     HTTP POST              │  Goose Core  │
-│  (behavior_ai)   │ ────────────────────────→  │  (behaviors, │
+│  (ai_chat_window)│ ────────────────────────→  │  (behaviors, │
 │                  │     /v1/chat/completions   │   config)    │
 │  AIHTTPClient    │ ←────────────────────────  │              │
 │  (ai_http_client)│     JSON response          └──────────────┘

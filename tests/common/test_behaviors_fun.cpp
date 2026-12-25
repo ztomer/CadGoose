@@ -277,10 +277,6 @@ TEST(InteractiveDropsBehavior, ConfigPointer) {
     g_config.behaviors.fun.interactiveDrops = false;
 }
 
-TEST(InteractiveDropsBehavior, PuddleLifetimeConfig) {
-    EXPECT_FLOAT_EQ(g_config.behaviors.interactiveDrops.puddleLifetime, 30.0f);
-}
-
 TEST(InteractiveDropsBehavior, FlowerGrowTimeConfig) {
     EXPECT_FLOAT_EQ(g_config.behaviors.interactiveDrops.flowerGrowTime, 10.0f);
 }

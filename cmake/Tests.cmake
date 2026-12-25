@@ -183,6 +183,11 @@ if(APPLE)
         tests/platform/macos/test_render_capture_prefs.mm
         tests/platform/macos/test_config_gui_detail.mm
         src/platform/macos/config_gui_detail.mm
+        src/platform/macos/config_gui_ai.mm
+        src/platform/macos/config_gui_ai_sections.mm
+        src/platform/macos/config_gui_ai_handlers.mm
+        src/platform/macos/config_gui_ai_prompts.mm
+        src/platform/macos/config_gui_ai_connection.mm
         src/platform/macos/render_capture.mm
         tests/common/test_config_gui_rendering.mm
         tests/platform/macos/test_window_lifecycle.mm
@@ -216,7 +221,6 @@ if(APPLE)
         src/common/goose_drawing.mm
         src/common/item_renderer.mm
         src/common/world_utils.mm
-        src/common/behaviors/behavior_ai.mm
         src/common/behaviors/ai_http_client.mm
         src/common/behaviors/ai_provider_route.cpp
         src/common/behaviors/ai_model_profiles.mm
@@ -244,7 +248,7 @@ if(APPLE)
     )
     target_enable_asan(CadGooseTests)
     add_dependencies(CadGooseTests CompileSwiftFoundationLLM)
-    # The preferences window is linked into the app only (but for its detail pane): its test runs the
+    # The preferences window is linked into the app only (but for its detail pane and AI tab): its test runs the
     # built app's own `--render` (tests/platform/macos/test_render_capture_prefs.mm).
     add_dependencies(CadGooseTests CadGoose)
     target_compile_definitions(CadGooseTests PRIVATE CG_APP_BINARY="$<TARGET_FILE:CadGoose>")

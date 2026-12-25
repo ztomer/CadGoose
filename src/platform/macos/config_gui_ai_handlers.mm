@@ -49,12 +49,6 @@ static constexpr float kDefaultMcpPort = 31072;
     Config_SaveAll();
 }
 
-- (void)showStatusBarToggled:(NSButton*)sender {
-    g_config.ai.showStatusBar = (sender.state == NSControlStateValueOn);
-    AI_RefreshModelDisplay();
-    Config_SaveAll();
-}
-
 - (void)mcpToggled:(NSButton*)sender {
     g_config.ai.enableMCP = (sender.state == NSControlStateValueOn);
     if (g_config.ai.enableMCP) {

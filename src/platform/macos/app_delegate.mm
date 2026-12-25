@@ -111,13 +111,6 @@ bool Config_IsSystemDarkTheme();
     DEBUG_LOG("Menubar created");
 }
 
-- (void)reloadConfiguration:(id)sender {
-    // Config_Init() is idempotent after the first call, so this menu item
-    // used to reload nothing (M1.5's sibling): re-read config.toml instead.
-    Config_LoadAll();
-    DEBUG_LOG("Configuration reloaded");
-}
-
 - (void)openPreferences:(id)sender {
     ConfigGUI_ShowWindow();
 }
@@ -211,38 +204,6 @@ bool Config_IsSystemDarkTheme();
 - (void)quitApp:(id)sender {
     Config_SaveGooseNames();
     [[NSApplication sharedApplication] terminate:nil];
-}
-
-- (void)addBehaviorItem:(NSString*)title configKey:(NSString*)key toMenu:(NSMenu*)menu {
-    NSMenuItem* item = [menu addItemWithTitle:title action:@selector(toggleBehavior:) keyEquivalent:@""];
-    item.target = self;
-    item.representedObject = key;
-
-    bool* flag = [self getBehaviorFlag:key];
-    if (flag) {
-        item.state = *flag ? NSControlStateValueOn : NSControlStateValueOff;
-    }
-}
-
-- (bool*)getBehaviorFlag:(NSString*)key {
-    const char* k = [key UTF8String];
-    std::string s = k ? k : "";
-    const ConfigOption* opt = Config_FindOptionByKey(s);
-    if (opt && opt->type == CFG_BOOL) return (bool*)opt->ptr;
-    return nullptr;
-}
-
-- (void)toggleBehavior:(NSMenuItem*)sender {
-    bool* flag = [self getBehaviorFlag:sender.representedObject];
-    if (flag) {
-        *flag = !*flag;
-        sender.state = *flag ? NSControlStateValueOn : NSControlStateValueOff;
-        DEBUG_LOG("Behavior '%s' toggled: %d", [sender.representedObject UTF8String], *flag);
-    }
-}
-
-- (void)openPresencePanel:(id)sender {
-    DEBUG_LOG("Opening presence panel");
 }
 
 extern void (*g_updateStatusBarIconFn)();

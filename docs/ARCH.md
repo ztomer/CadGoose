@@ -9,7 +9,7 @@ src/
     linux/                # Linux-specific (GTK4, Wayland/X11)
       protocols/          # Wayland protocol definitions
   common/                 # Shared game logic
-    behaviors/            # Behavior implementations (19 behaviors)
+    behaviors/            # Behavior implementations (17 behaviors)
   include/                # Headers
     linux/                # Linux-specific headers (CairoRenderer, etc.)
 Assets/
@@ -76,7 +76,7 @@ class Actor {
 
 Behaviors are **logic attached to Goose actors** — they modify goose state/appearance but don't manage entity state directly.
 
-**19 behaviors** use `BEHAVIOR_DEF*` macros (`include/behavior.h`) that enforce `enabledPtr == configPtr` pointing to the same config bool, preventing toggle-desync bugs.
+**17 behaviors** use `BEHAVIOR_DEF*` macros (`include/behavior.h`) that enforce `enabledPtr == configPtr` pointing to the same config bool, preventing toggle-desync bugs.
 
 | Macro | Use Case |
 |-------|----------|

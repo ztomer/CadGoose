@@ -106,7 +106,7 @@
     self.endpointField.bezelStyle = NSTextFieldRoundedBezel;
     self.endpointField.target = self;
     self.endpointField.action = @selector(endpointChanged:);
-    self.endpointField.hidden = (prov != 2 && prov != 3);
+    self.endpointField.hidden = (prov != 3);
     self.endpointField.autoresizingMask = NSViewWidthSizable;
     [self addSubview:self.endpointField];
 
@@ -118,11 +118,11 @@
     self.customModelField.bezelStyle = NSTextFieldRoundedBezel;
     self.customModelField.target = self;
     self.customModelField.action = @selector(customModelChanged:);
-    self.customModelField.hidden = (prov != 2 && prov != 3);
+    self.customModelField.hidden = (prov != 3);
     self.customModelField.autoresizingMask = NSViewWidthSizable;
     [self addSubview:self.customModelField];
 
-    if (prov == 2 || prov == 3) y -= kCustomSectionYDrop;
+    if (prov == 3) y -= kCustomSectionYDrop;
 
     y -= kPostCustomYGap;
 
