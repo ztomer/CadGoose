@@ -8,6 +8,7 @@
 - **The AI tab shows only the fields its provider uses.** The Custom provider's address is its endpoint, so its Port field, which changed nothing, is hidden; and a window opened with Ollama chosen no longer shows the Custom provider's endpoint and model name, which Ollama never read.
 - `docs/MCP.md` no longer names a `banish_hotkey`: there is none. Seven window and menu handlers that no button or menu item called are gone.
 - **The Linux panel shows only what works there (CG.BOREDOMSTARTS).** Gone are "Force Cursor Attack" (the next frame ended the chase as too old), the goose's own "Base Chance" (nothing read it), the three mud controls of a goose (nothing on Linux draws footprints) and the sections "AI Settings" and "Colors" (there is no chat on Linux, and the second was empty). Settings whose effect only the Mac has, such as Ball, Hats, Jail and the hotkeys, no longer get a control: `src/platform/linux/ui_options.h` lists them. The settings themselves stay. Fifteen handlers without a control went too.
+- The local model's download function, which nothing called, is gone (CG.LLMDOWNLOADRELOAD). A model is found in its folder, as before.
 
 ## December 25, 2026 — The goose's status, boredom, ball and portals
 

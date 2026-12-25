@@ -1,5 +1,5 @@
 // local_llm_inference.mm
-// Sampling, input creation, generation, and download for local CoreML LLM
+// Sampling, input creation and generation for local CoreML LLM
 #include "local_llm.h"
 #include "local_llm_testing.h"
 #include "log.h"
@@ -14,7 +14,6 @@
 #include <random>
 #include <cmath>
 #include <algorithm>
-#include <filesystem>
 
 // --- Inference constants ---
 static constexpr int kMaxContext = 512;
@@ -272,65 +271,6 @@ void LocalLLM_Generate(const std::string& prompt, float temperature,
                    generated.size(), elapsed, result.c_str());
 
             FinishGeneration(callback, result);
-        }
-    });
-}
-
-void LocalLLM_DownloadModel(const std::string& url,
-                            std::function<void(bool success, const std::string& path)> callback) {
-    LocalLLM_Seams()->runInBackground(DISPATCH_QUEUE_PRIORITY_BACKGROUND, [url, callback] {
-        @autoreleasepool {
-            NSString* nsUrl = [NSString stringWithUTF8String:url.c_str()];
-            NSURL* downloadURL = [NSURL URLWithString:nsUrl];
-            if (!downloadURL) {
-                CG_ERROR("LOCAL_LLM", "Invalid download URL");
-                if (callback) callback(false, "");
-                return;
-            }
-
-            std::filesystem::path modelsDir = ConfigDirPath() / "Models";
-            std::filesystem::create_directories(modelsDir);
-            NSString* destDir = [NSString stringWithUTF8String:modelsDir.c_str()];
-
-            NSError* err = nil;
-            NSData* data = [NSData dataWithContentsOfURL:downloadURL
-                                                 options:NSDataReadingUncached
-                                                   error:&err];
-            if (err || !data) {
-                CG_ERROR("LOCAL_LLM", "Download failed: %s",
-                       err.localizedDescription.UTF8String);
-                if (callback) callback(false, "");
-                return;
-            }
-
-            NSString* fileName = [downloadURL lastPathComponent];
-            NSString* destPath = [destDir stringByAppendingPathComponent:fileName];
-
-            if ([data writeToFile:destPath atomically:YES]) {
-                CG_DEBUG("LOCAL_LLM", "Downloaded to %s", destPath.UTF8String);
-
-                if ([fileName hasSuffix:@".zip"]) {
-                    NSTask* unzip = [[NSTask alloc] init];
-                    unzip.executableURL = [NSURL fileURLWithPath:@"/usr/bin/unzip"];
-                    unzip.arguments = @[@"-o", destPath, @"-d", destDir];
-                    NSError* taskErr = nil;
-                    if (![unzip launchAndReturnError:&taskErr]) {
-                        CG_ERROR("LOCAL_LLM", "Unzip failed: %s",
-                               taskErr.localizedDescription.UTF8String);
-                        if (callback) callback(false, "");
-                        return;
-                    }
-                    [unzip waitUntilExit];
-                    [[NSFileManager defaultManager] removeItemAtPath:destPath error:nil];
-                }
-
-                // Reload model
-                LocalLLM_Init();
-                if (callback) callback(true, std::string(destPath.UTF8String));
-            } else {
-                CG_ERROR("LOCAL_LLM", "Failed to save model");
-                if (callback) callback(false, "");
-            }
         }
     });
 }

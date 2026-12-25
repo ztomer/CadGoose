@@ -161,19 +161,6 @@ TEST_F(LocalLLMTest, ShutdownClearsQueue) {
     EXPECT_TRUE(LocalLLM_Dequeue().empty());
 }
 
-TEST_F(LocalLLMTest, DownloadEmptyUrlReturnsError) {
-    RunJobsInline();
-    auto result = std::make_shared<std::promise<std::pair<bool, std::string>>>();
-    auto fut = result->get_future();
-    LocalLLM_DownloadModel("", [result](bool success, const std::string& path) {
-        result->set_value({success, path});
-    });
-    ASSERT_EQ(fut.wait_for(kDeadline), std::future_status::ready);
-    auto res = fut.get();
-    EXPECT_FALSE(res.first);
-    EXPECT_TRUE(res.second.empty());
-}
-
 // The FoundationModels path hands the prompt and the temperature through
 // unchanged, delivers the answer, and frees the generator for the next call.
 TEST_F(LocalLLMTest, FoundationGenerateForwardsTemperature) {
