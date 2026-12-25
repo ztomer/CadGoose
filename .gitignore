@@ -47,3 +47,6 @@ __pycache__/
 
 # The house gate suite, when CI checks it out beside the tree (see .github/workflows)
 .goh/
+
+# C# Dev Kit writes this cache beside a project
+*.lscache
