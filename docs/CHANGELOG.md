@@ -1,6 +1,8 @@
 # Changelog
 
-## December 25, 2026 — One of each on the desktop
+## v1.84 — December 28, 2026 — Faults mended, and the parts that did nothing are gone
+
+### December 25, 2026 — One of each on the desktop
 
 - **The ball rolls at its own speed (CG.WORLDTHINGS).** Every goose moved it once more in each frame: with one goose it ran at twice its speed, with three at four times. It is moved once now, so it looks slower than before. It rolls as far, and takes the time its settings say. Switched off while no goose is there, it goes as soon as the next one comes.
 - **Every goose eats every crumb (CG.WORLDTHINGS).** A new goose, or the switch turned off and on, emptied the list of crumbs and left their pictures: they lay there until they faded and nobody could eat them. And of several geese only the first ever ate. The crumb on the screen is the crumb now; there is no list beside it.
@@ -8,7 +10,7 @@
 - **A jail goes with its cage (CG.WORLDTHINGS).** With more than ten jails the oldest held nobody but its cage stayed on the screen. A jail switched off while no goose was there stayed for good, and held the next goose when it was switched on again.
 - **The work timer is the person's, not a goose's (CG.WORLDTHINGS).** Changing the look to or from Stalin made new geese and with them started the 25 minutes again; now the phase goes on. A second goose showed a timer of its own that ran from its own arrival; all geese show the same phase now. Clear Geese and the switch still start anew. The bed goes when the timer is switched off while a goose sleeps: it used to stay on the screen.
 
-## December 25, 2026 — What does not work is gone
+### December 25, 2026 — What does not work is gone
 
 - **Boredom Sigh is gone (CG.BOREDOMSTARTS).** The switch promised a goose that sighs and lies down after ten idle minutes. A goose on its feet is never idle for that long: it only ever happened to one asleep in its bed, and since the sleeping goose starts nothing, never. The switch, the `boredom_enabled` setting, its row for MCP and the status "Lying Down" went with it. A settings file that still names it loads as before and loses no other value.
 - **Fourteen sliders of the Preferences window are gone (CG.BOREDOMSTARTS).** Ball Size, Max Crumbs, Hat Size, Hue Speed, Spin Speed, Max Anger, Honk Cooldown, Jail Size, Portal Width, Drag Radius, the nametag's Font Size, the health bar's Opacity and the timer's Work and Break minutes moved and changed nothing: each named a setting that does not exist, so the value went nowhere and was never saved. The behaviors, their hotkeys and the geese's names stay. A test now works every control of that pane and asks that something changed.
@@ -22,7 +24,7 @@
 - **The work phase keeps what the goose carries, and a slept goose runs in the wild break (CG.WORKPHASELOSES).** A note or picture in the beak when the work phase began was thrown away; it now falls where the goose stands. A goose that had slept through the work phase stood still in its bed for the whole aggressive break, honking: nothing told it that it no longer rests.
 - `./build-debug.sh` builds what it says, Debug with AddressSanitizer, in `build_asan/`. It had built plain Debug.
 
-## December 25, 2026 — The goose's status, boredom, ball and portals
+### December 25, 2026 — The goose's status, boredom, ball and portals
 
 - **The status names what holds the goose (CG.GOOSEFAULTS1223).** It said "Wandering" for a goose that slept in its bed, sat in jail, lay down or ate. `Goose_ActivityName` (`src/common/goose_activity.cpp`) answers for the menu bar and the Linux labels, the most specific first; five copies of the state's words are gone.
 - **A held goose starts nothing.** In bed or in jail (`Goose_IsHeld`) it no longer sighs and honks from boredom ten minutes into a work phase, nor starts a chase after the cursor; in jail it no longer starts a fetch either.
@@ -30,50 +32,50 @@
 - **Interactive drops wait their interval.** The wait was read from the goose's fetch clock, which a drop never set, so after the first interval a flower fell every few seconds. The first drop comes one interval after the start.
 - **A lone portal takes no goose from the top left corner.** The portal that is not placed was read as one at (0, 0).
 
-## December 25, 2026 — The address sanitizer build runs
+### December 25, 2026 — The address sanitizer build runs
 
 - **`ENABLE_ASAN` leaves mimalloc out by itself (CG.GOOSEFAULTS1223).** With both allocators linked in, ASan's free got a mimalloc block and `CadGooseTests` from the documented build aborted before main. The CI test filter now runs under ASan without a report. `test_default_build_set.sh` configures that build too and refuses mimalloc among the inputs.
 - **The docs say where a report goes**: to stderr, which is the session log when it is not a terminal, unless `ASAN_OPTIONS=log_path=<file prefix>` is set.
 
-## December 25, 2026 — A cleared goose is not called again
+### December 25, 2026 — A cleared goose is not called again
 
 - **The anger listeners end with their goose (CG.FREEDGOOSE).** Both captured the goose's address and nothing ended them when it was destroyed, so with anger on, the first honk or fast cursor move after a clear read freed memory. They now know the goose by its number, and the goose's anger state owns them through `EventSubscription` (`include/event_bus.h`), which unsubscribes when it is destroyed, reset or assigned over.
 - **A new goose hears each honk once.** The first tick after a spawn runs `init` a second time, and a removed goose's number is given out again; the old listeners stayed in both cases and a honk counted twice.
 - **`EventBus::Clear` no longer restarts its numbers**, so a subscription from before it cannot end a later one. The behavior state manager makes the bus before itself, so states that are left at exit can still unsubscribe.
 
-## December 25, 2026 — One file that cannot be copied does not lose the settings
+### December 25, 2026 — One file that cannot be copied does not lose the settings
 
 - **The move to the app's own settings folder leaves out what it cannot copy (CG.SETTINGSMOVEFAILS).** One dead link, socket or unreadable file in the old shared folder used to stop the whole move without a word. Such an entry is now left out and named in the session log; the rest arrives. Links to folders stay links.
 - **A move that failed is tried again.** Only an unreadable `config.toml` (or old folder) fails it now. The crash logger's `logs/` in the new folder used to count as "moved", so the app stayed on its defaults for good. Done now means: the new folder holds the marker `.settings-moved` or a `config.toml`. The next try adds what is missing and writes over nothing. Someone who changes a setting after a failed move has settings of their own, and the old ones are not taken any more; the log line says so.
 - **What the move has to say reaches the log.** It runs before stderr goes to the session log, so its words are kept and the crash logger prints them. `CrashLogger.TheSessionLogSaysWhatTheMoveDid` reads the log of three whole starts in a planted home.
 
-## December 23, 2026 — The MCP server's stop is tested by its order, not by 2000 cycles
+### December 23, 2026 — The MCP server's stop is tested by its order, not by 2000 cycles
 
 - **`McpServerTest.StopClosesTheListenerOnlyAfterItsThreadIsDone` replaces the long loop (CG.TAUDMCPCYCLES).** The server from before the G0.13 fix hung 6 times in 1,044,205 start/stop cycles, so 2000 cycles would have seen it about once in 90 runs, and seeing it reliably takes some 800,000. The new test holds the server thread on an unfinished request, queues a second client and stops the server: the queued client must not see the listener close before the thread is done. With the old server it is red 50 of 50 runs.
 - **`StartStopNeverHangs` runs 20 cycles and waits on a condition variable.** It covers Stop's wake, without which it hangs at the first cycle. `StartStopLeavesNoFdOpen` checks that five cycles leave the count of open sockets and pipes unchanged. The three take about 105 ms together against 1230 ms.
 
-## December 23, 2026 — AI and pomodoro tests call production, not copies
+### December 23, 2026 — AI and pomodoro tests call production, not copies
 
 - **The canned chat reply has its own file and its tests call it (CG.TAUDSHADOWAI2).** `ai_fallback_reply.mm` holds what was static in the chat window: `AIFallbackKeywordReply` (nil when no keyword matches) and `AIFallbackReply` (that, else a general line at random). `test_behavior_ai.mm` asserts their real replies for 35 messages; its copies of the keyword matcher, the reply chain and `stripThinkBlocks` are gone, as is a third copy of the last in `test_behaviors_registry_ai.cpp`. The two think-block cases only the copies covered moved to `test_ai_helpers.mm`.
 - **Tests that checked only their own arithmetic went.** `AITextMemePrompt.EvilLevelPersonalities` (`ConfigEvil.*` asserts every level) and `PomodoroTiming.*`; the pomodoro render tests now assert the timer text, per phase, instead of only that some text was drawn, and `test_behavior_pomodoro.mm` uses the shared fixture it carried a copy of.
 
-## December 23, 2026 — The compiler cache reads the real compiler
+### December 23, 2026 — The compiler cache reads the real compiler
 
 - **An Xcode update no longer gets the old clang's objects from ccache (CG.CCACHECOMPILERCHECK).** ccache's default check reads the mtime of the compiler it is given, on macOS the `/usr/bin/c++` shim, which an Xcode update leaves alone; a clean build refilled itself with the old objects. The launcher is now `ccache compiler_check=content extra_files_to_hash=<the clang xcrun finds>` for all four languages, so the key holds the real compiler's bytes. It is read per compile (a stat, through ccache's inode cache), not once at configure: Xcode's clang keeps its build date, so an update would not reconfigure a build tree younger than that. `tests/profiling/test_build_cache_keys.sh` swaps the compiler behind a planted shim for another of the same size and mtime: hits and misses went 1/1 to 2/1 (the stale object served) before, 1/1 to 1/2 now. The first build after this change is a cold one.
 
-## December 2, 2026 — A release tag names the version its commit declares
+### December 2, 2026 — A release tag names the version its commit declares
 
 - **`.gatesrc` declares `GOH_TAG_VERSION_SOURCES='changelog:docs/CHANGELOG.md'` (CG.TAGVERSRC).** goh's push gate now reads a two-part `vX.Y` as a release tag (GOH.TWOPARTTAG) and refused one with "NO version source declares a version", since CadGoose's version is its tag. The release commit declares it in the `## vX.Y` heading `scripts/ship_release.sh` cuts; `TagVersionSourceTest` in `tests/tools/test_ship_release.py` runs the kit's live cut with the real `.gatesrc`, tags it, and has `goh tag-version` pass `v1.84` and refuse a tag the commit does not name.
 
-## November 14, 2026 — Wire goh ship release kit wrapper (CG1.SHIPKIT)
+### November 14, 2026 — Wire goh ship release kit wrapper (CG1.SHIPKIT)
 
 - **Added `scripts/ship_release.sh` and `GOH_SHIP_*` wiring in `.gatesrc`.** Declared `GOH_SHIP_RELEASE`, `GOH_SHIP_PREFLIGHT`, `GOH_SHIP_CHANGELOG=kit`, and `GOH_SHIP_RELEASE_PUSHES=1`, plus `tests/tools/test_ship_release.py` covering preflight, 2-part tag resolution (`v1.83` ahead of legacy `v0.5.3`), rejection of stale `v0.5.3`-derived bumps, `docs/CHANGELOG.md` cutting, and `EST.CIWAIT` compliance. `scripts/ship_release.sh` delegates tagging/cask bumping to `scripts/push_release.sh` once explicitly released.
 
-## November 13, 2026 — Apps start with launchd's login environment
+### November 13, 2026 — Apps start with launchd's login environment
 
 - **No script starts an app with a bare `open` (EST.BAREOPEN).** `scripts/create_bundle.sh` ("Open the app?") and the Ghostty relaunch in `tools/profiling/run_soak_test.sh` and `run_trail_test.sh` (through `cg_launch_app` in `_cadgoose.sh`) use `goh launch-app`: a bare `open` hands the app the caller's environment, a ship's `GOH_DIR` and `GOH_SHIP_ITEM` among it, and the app outlives the script. Same app, same arguments (`--new Ghostty -- -e SCRIPT`). `goh bare-open` finds no site here; `tests/profiling/test_run_trail_test.sh` pins the relaunch.
 
-## October 22, 2026 — The two geese stop sharing one settings directory
+### October 22, 2026 — The two geese stop sharing one settings directory
 
 - **D1.1 landed: this app reads and writes its own directory.** `ConfigDirPath()`
   now resolves to `~/Library/Application Support/com.desktoppad.CadGoose`, so
@@ -111,7 +113,7 @@
 - README, AGENTS.md and ROADMAP.md now name the new directory; D1.1 leaves the
   roadmap (a landed row does not live there).
 
-## October 21, 2026 — The roadmap is back to truth: three landed rows leave it, its numbers are re-measured
+### October 21, 2026 — The roadmap is back to truth: three landed rows leave it, its numbers are re-measured
 
 - **Three rows left ROADMAP.md.** G0.17 and G0.18 (`7e6b66f`) were marked
   DONE there; completed work belongs in this file (AGENTS.md), so they are
@@ -132,7 +134,7 @@
   agent's, on the owner's machine; D1.1 is an agent's, in Phase 1; Phase 2
   stays parked unless the owner reverses D1.
 
-## October 20, 2026 — Every child process names its stdin, and the floor tracks the scan
+### October 20, 2026 — Every child process names its stdin, and the floor tracks the scan
 
 - **Every process call this repo starts now names where its stdin comes
   from.** A full scan reads ten calls across the eight gate tools in `tools/`;
