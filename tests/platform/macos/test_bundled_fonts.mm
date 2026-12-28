@@ -16,10 +16,13 @@ namespace fs = std::filesystem;
 
 namespace {
 
-// The text of every file below `root` with one of `kinds`, read from the source tree.
-std::string TextOf(const fs::path& root, const std::set<std::string>& kinds) {
+// Named by the build (cmake/Tests.cmake): half of the gate's steps start the suite in build/.
+const fs::path kRoot = CG_SOURCE_ROOT;
+
+// The text of every file below `folder` of the source tree with one of `kinds`.
+std::string TextOf(const char* folder, const std::set<std::string>& kinds) {
     std::ostringstream all;
-    for (const auto& entry : fs::recursive_directory_iterator(root))
+    for (const auto& entry : fs::recursive_directory_iterator(kRoot / folder))
         if (kinds.contains(entry.path().extension().string())) all << std::ifstream(entry.path()).rdbuf();
     return all.str();
 }
@@ -28,7 +31,7 @@ TEST(BundledFonts, EachIsNamedWhereTextIsDrawn) {
     const std::string text = TextOf("src", {".mm", ".cpp", ".h"}) +
                              TextOf("Assets", {".html", ".css"}) + TextOf("config", {".toml"});
     ASSERT_NE(text.find("systemFontOfSize"), std::string::npos) << "the sources were not read";
-    for (const auto& entry : fs::recursive_directory_iterator("Assets")) {
+    for (const auto& entry : fs::recursive_directory_iterator(kRoot / "Assets")) {
         const std::string kind = entry.path().extension().string();
         if (kind != ".ttf" && kind != ".otf" && kind != ".ttc" && kind != ".woff2") continue;
         NSURL* url = [NSURL fileURLWithPath:@(entry.path().c_str())];

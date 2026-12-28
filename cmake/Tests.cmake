@@ -255,6 +255,7 @@ if(APPLE)
     # built app's own `--render` (tests/platform/macos/test_render_capture_prefs.mm).
     add_dependencies(CadGooseTests CadGoose)
     target_compile_definitions(CadGooseTests PRIVATE CG_APP_BINARY="$<TARGET_FILE:CadGoose>")
+    set_source_files_properties(tests/platform/macos/test_bundled_fonts.mm PROPERTIES COMPILE_DEFINITIONS "CG_SOURCE_ROOT=\"${CMAKE_CURRENT_SOURCE_DIR}\"")
     
     if(APPLE)
         target_sources(CadGooseTests PRIVATE 
